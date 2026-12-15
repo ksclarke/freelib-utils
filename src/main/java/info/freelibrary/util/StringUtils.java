@@ -35,6 +35,15 @@ public final class StringUtils {
     /** A message format regex pattern. */
     private static final Pattern PATTERN = Pattern.compile("\\{}");
 
+    /** A precompiled pattern matching one or more whitespace characters. */
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+
+    /** A precompiled pattern matching a single whitespace character. */
+    private static final Pattern SINGLE_WHITESPACE = Pattern.compile("\\s");
+
+    /** A precompiled pattern matching the platform end-of-line sequence. */
+    private static final Pattern EOL_PATTERN = Pattern.compile(Pattern.quote(EOL));
+
     /** A range delimiter constant. */
     private static final String RANGE_DELIMITER = "-";
 
@@ -54,7 +63,7 @@ public final class StringUtils {
      */
     public static String addLineNumbers(final String aMessage) {
         final StringBuilder buffer = new StringBuilder();
-        final String[] lines = aMessage.split(EOL);
+        final String[] lines = EOL_PATTERN.split(aMessage);
         final int length;
 
         for (int index = 0; index < lines.length; index++) {
@@ -161,7 +170,7 @@ public final class StringUtils {
      * @return The message with white space normalized
      */
     public static String normalizeWS(final String aMessage) {
-        return aMessage.replaceAll("\\s+", SPACE);
+        return WHITESPACE.matcher(aMessage).replaceAll(SPACE);
     }
 
     /**
@@ -339,7 +348,7 @@ public final class StringUtils {
      */
     public static String toCharCount(final String aString, final int aCount) {
         final StringBuilder builder = new StringBuilder();
-        final String[] words = aString.split("\\s");
+        final String[] words = SINGLE_WHITESPACE.split(aString);
         int count = 0;
 
         for (final String word : words) {

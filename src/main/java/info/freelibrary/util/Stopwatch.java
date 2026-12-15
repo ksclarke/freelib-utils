@@ -1,6 +1,8 @@
 
 package info.freelibrary.util;
 
+import java.util.concurrent.TimeUnit;
+
 /**
  * Allows timing of the execution of any block of code.
  */
@@ -12,12 +14,12 @@ public final class Stopwatch {
     private static final Logger LOGGER = LoggerFactory.getLogger(Stopwatch.class, MessageCodes.BUNDLE);
 
     /**
-     * A start time.
+     * A start time in nanoseconds.
      */
     private long myStart;
 
     /**
-     * A stop time.
+     * A stop time in nanoseconds.
      */
     private long myStop;
 
@@ -37,7 +39,7 @@ public final class Stopwatch {
             throw new IllegalStateException(LOGGER.getI18n(MessageCodes.UTIL_042));
         }
 
-        return new StringBuilder().append(myStop - myStart).append(" msecs").toString();
+        return new StringBuilder().append(TimeUnit.NANOSECONDS.toMillis(myStop - myStart)).append(" msecs").toString();
     }
 
     /**
@@ -52,7 +54,7 @@ public final class Stopwatch {
         }
 
         final StringBuilder result = new StringBuilder(22);
-        final long timeGap = myStop - myStart;
+        final long timeGap = TimeUnit.NANOSECONDS.toMillis(myStop - myStart);
 
         return result.append(timeGap / 1000).append(" secs, ").append(timeGap % 1000).append(" msecs ").toString();
     }
@@ -68,7 +70,7 @@ public final class Stopwatch {
             throw new IllegalStateException(LOGGER.getI18n(MessageCodes.UTIL_040));
         }
 
-        myStart = System.currentTimeMillis();
+        myStart = System.nanoTime();
         myTimerIsRunning = true;
 
         return this;
@@ -85,7 +87,7 @@ public final class Stopwatch {
             throw new IllegalStateException(LOGGER.getI18n(MessageCodes.UTIL_041));
         }
 
-        myStop = System.currentTimeMillis();
+        myStop = System.nanoTime();
         myTimerIsRunning = false;
 
         return this;
@@ -103,13 +105,21 @@ public final class Stopwatch {
             throw new IllegalStateException(LOGGER.getI18n(MessageCodes.UTIL_041));
         }
 
-        int stopCount = aSecondsCount;
+        final long targetNanos = myStart + TimeUnit.SECONDS.toNanos(aSecondsCount);
+        long remainingNanos = targetNanos - System.nanoTime();
 
-        while (stopCount < aSecondsCount) {
-            stopCount = (int) (System.currentTimeMillis() - myStart) / 1000;
+        while (remainingNanos > 0) {
+            try {
+                TimeUnit.NANOSECONDS.sleep(remainingNanos);
+            } catch (final InterruptedException details) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+
+            remainingNanos = targetNanos - System.nanoTime();
         }
 
-        myStop = System.currentTimeMillis();
+        myStop = System.nanoTime();
         myTimerIsRunning = false;
 
         return this;

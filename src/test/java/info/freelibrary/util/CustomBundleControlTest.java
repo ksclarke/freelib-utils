@@ -1,13 +1,15 @@
 package info.freelibrary.util;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
-
-import org.junit.Before;
-import org.junit.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.Locale;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests of the <code>XMLBundleControl</code> class.
@@ -37,7 +39,7 @@ public class CustomBundleControlTest {
     /**
      * Sets up the <code>XMLBundleControl</code> used in the tests.
      */
-    @Before
+    @BeforeEach
     public void setup() {
         myControl = new CustomBundleControl();
     }
@@ -49,13 +51,9 @@ public class CustomBundleControlTest {
     public void testGetFormatsString() {
         assertEquals(2, myControl.getFormats("yada").size());
 
-        try {
-            // If we request a null though we should get an exception
-            myControl.getFormats(null).get(0);
-            fail(LOGGER.getMessage(MessageCodes.UTIL_059));
-        } catch (final Exception details) {
-            assertTrue(details instanceof NullPointerException);
-        }
+        // If we request a null though we should get an exception
+        assertThrows(NullPointerException.class, () -> myControl.getFormats(null).get(0),
+                LOGGER.getMessage(MessageCodes.UTIL_059));
     }
 
     /**
@@ -75,18 +73,29 @@ public class CustomBundleControlTest {
     }
 
     /**
+     * Tests newBundle with reload disabled returns the bundle when present and null when absent.
+     *
+     * @throws Exception If an unexpected error occurs
+     */
+    @Test
+    public void newBundleWithoutReload() throws Exception {
+        final ClassLoader classLoader = getClass().getClassLoader();
+
+        assertNotNull(myControl.newBundle(BUNDLE_NAME, Locale.US, XML_FORMAT, classLoader, false));
+        assertNull(myControl.newBundle(BUNDLE_NAME, Locale.JAPAN, XML_FORMAT, classLoader, false));
+        assertNull(myControl.newBundle("nonexistent_bundle", Locale.US, XML_FORMAT, classLoader, false));
+    }
+
+    /**
      * Tests new bundle construction when a null is passed in as a name.
      */
     @Test
     public void newBundleWithNullBundleName() {
         final ClassLoader classLoader = getClass().getClassLoader();
 
-        try {
-            myControl.newBundle(null, Locale.US, XML_FORMAT, classLoader, true);
-            fail(LOGGER.getMessage(MessageCodes.UTIL_059));
-        } catch (final Exception details) {
-            assertTrue(details instanceof NullPointerException);
-        }
+        assertThrows(NullPointerException.class,
+                () -> myControl.newBundle(null, Locale.US, XML_FORMAT, classLoader, true),
+                LOGGER.getMessage(MessageCodes.UTIL_059));
     }
 
     /**
@@ -96,12 +105,9 @@ public class CustomBundleControlTest {
     public void newBundleWithNullLocale() {
         final ClassLoader classLoader = getClass().getClassLoader();
 
-        try {
-            myControl.newBundle(BUNDLE_NAME, null, XML_FORMAT, classLoader, true);
-            fail(LOGGER.getMessage(MessageCodes.UTIL_059));
-        } catch (final Exception details) {
-            assertTrue(details instanceof NullPointerException);
-        }
+        assertThrows(NullPointerException.class,
+                () -> myControl.newBundle(BUNDLE_NAME, null, XML_FORMAT, classLoader, true),
+                LOGGER.getMessage(MessageCodes.UTIL_059));
     }
 
     /**
@@ -111,12 +117,9 @@ public class CustomBundleControlTest {
     public void newBundleWithNullFormat() {
         final ClassLoader classLoader = getClass().getClassLoader();
 
-        try {
-            myControl.newBundle(BUNDLE_NAME, Locale.US, null, classLoader, true);
-            fail(LOGGER.getMessage(MessageCodes.UTIL_059));
-        } catch (final Exception details) {
-            assertTrue(details instanceof NullPointerException);
-        }
+        assertThrows(NullPointerException.class,
+                () -> myControl.newBundle(BUNDLE_NAME, Locale.US, null, classLoader, true),
+                LOGGER.getMessage(MessageCodes.UTIL_059));
     }
 
     /**
@@ -124,12 +127,9 @@ public class CustomBundleControlTest {
      */
     @Test
     public void newBundleWithNullClassLoader() {
-        try {
-            myControl.newBundle(BUNDLE_NAME, Locale.US, XML_FORMAT, null, true);
-            fail(LOGGER.getMessage(MessageCodes.UTIL_059));
-        } catch (final Exception details) {
-            assertTrue(details instanceof NullPointerException);
-        }
+        assertThrows(NullPointerException.class,
+                () -> myControl.newBundle(BUNDLE_NAME, Locale.US, XML_FORMAT, null, true),
+                LOGGER.getMessage(MessageCodes.UTIL_059));
     }
 
 }

@@ -1,0 +1,130 @@
+
+package info.freelibrary.util;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.junit.jupiter.api.Test;
+
+/**
+ * Tests for {@link ProcessWatcher}.
+ */
+public class ProcessWatcherTest {
+
+    /** The shell binary used for test subprocesses. */
+    private static final String SH = "/bin/sh";
+
+    /** The shell command flag. */
+    private static final String FLAG_C = "-c";
+
+    /**
+     * Tests that constructing a {@link ProcessWatcher} does not start the process until {@link Thread#start()} is
+     * called.
+     *
+     * @throws IOException If creating temp files fails
+     * @throws InterruptedException If waiting for the watcher is interrupted
+     */
+    @Test
+    public void testProcessStartsOnlyOnStart() throws IOException, InterruptedException {
+        final Path tempDir = Files.createTempDirectory("freelib-pw-");
+        final Path markerFile = tempDir.resolve("started.txt");
+
+        try {
+            final ProcessBuilder builder = new ProcessBuilder(SH, FLAG_C, "touch \"" + markerFile + "\"");
+            final ProcessWatcher watcher = new ProcessWatcher(builder);
+            final CountDownLatch latch = new CountDownLatch(1);
+
+            assertFalse(Files.exists(markerFile), "Process should not be started in constructor");
+
+            watcher.addListener(aProcess -> latch.countDown());
+            watcher.start();
+            assertTrue(latch.await(5, TimeUnit.SECONDS));
+            watcher.join(5000);
+            assertTrue(Files.exists(markerFile), "Process should have run after start()");
+        } finally {
+            Files.deleteIfExists(markerFile);
+            Files.deleteIfExists(tempDir);
+        }
+    }
+
+    /**
+     * Tests that a process producing large stdout output (>128 KB) does not deadlock {@link ProcessWatcher}.
+     *
+     * @throws IOException If creating the watcher fails
+     * @throws InterruptedException If waiting for the watcher is interrupted
+     */
+    @Test
+    public void testLargeOutputDoesNotDeadlock() throws IOException, InterruptedException {
+        final ProcessBuilder builder = new ProcessBuilder(SH, FLAG_C, "dd if=/dev/zero bs=1024 count=256 2>/dev/null");
+        final ProcessWatcher watcher = new ProcessWatcher(builder);
+        final AtomicInteger exitCode = new AtomicInteger(-1);
+
+        watcher.addListener(aProcess -> exitCode.set(aProcess.exitValue()));
+        watcher.start();
+        watcher.join(10_000);
+
+        assertFalse(watcher.isAlive(), "Watcher should finish without deadlocking on large output");
+        assertEquals(0, exitCode.get());
+    }
+
+    /**
+     * Tests that an exception thrown by one listener does not prevent subsequent listeners from running.
+     *
+     * @throws IOException If creating the watcher fails
+     * @throws InterruptedException If waiting for the watcher is interrupted
+     */
+    @Test
+    public void testListenerExceptionIsolation() throws IOException, InterruptedException {
+        final ProcessBuilder builder = new ProcessBuilder(SH, FLAG_C, "true");
+        final ProcessWatcher watcher = new ProcessWatcher(builder);
+        final AtomicBoolean secondCalled = new AtomicBoolean(false);
+
+        watcher.addListener(aProcess -> {
+            throw new IllegalStateException("listener failure");
+        });
+        watcher.addListener(aProcess -> secondCalled.set(true));
+
+        watcher.start();
+        watcher.join(5000);
+
+        assertTrue(secondCalled.get(), "Second listener should still be notified");
+    }
+
+    /**
+     * Tests that interrupting {@link ProcessWatcher} restores the thread's interrupt status and terminates cleanly.
+     *
+     * @throws IOException If creating the watcher fails
+     * @throws InterruptedException If joining the watcher is interrupted
+     */
+    @Test
+    public void testInterruptRestoresFlag() throws IOException, InterruptedException {
+        final ProcessBuilder builder = new ProcessBuilder(SH, FLAG_C, "sleep 30");
+        final AtomicBoolean wasInterrupted = new AtomicBoolean(false);
+        final ProcessWatcher watcher = new ProcessWatcher(builder) {
+
+            @Override
+            public void run() {
+                super.run();
+                wasInterrupted.set(Thread.currentThread().isInterrupted());
+            }
+        };
+
+        watcher.start();
+        Thread.sleep(150);
+        watcher.interrupt();
+        watcher.join(5000);
+
+        assertFalse(watcher.isAlive(), "Watcher thread should exit after interrupt");
+        assertTrue(wasInterrupted.get(), "Interrupt flag should be restored on InterruptedException");
+    }
+
+}

@@ -2,12 +2,12 @@
 package info.freelibrary.util;
 
 import static info.freelibrary.util.Constants.EMPTY;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.File;
 import java.io.FilenameFilter;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * A test of <code>RegexFileFilter</code>.

@@ -3,6 +3,7 @@ package info.freelibrary.util;
 
 import java.io.StringWriter;
 
+import javax.xml.XMLConstants;
 import javax.xml.transform.OutputKeys;
 import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerConfigurationException;
@@ -36,6 +37,11 @@ public final class DOMUtils {
     public static String toXML(final Node aNode) throws TransformerException {
         try {
             final TransformerFactory transFactory = TransformerFactory.newInstance();
+
+            transFactory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            transFactory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, Constants.EMPTY);
+            transFactory.setAttribute(XMLConstants.ACCESS_EXTERNAL_STYLESHEET, Constants.EMPTY);
+
             final Transformer transformer = transFactory.newTransformer();
             final StringWriter buffer = new StringWriter();
             final DOMSource domSource = new DOMSource(aNode);

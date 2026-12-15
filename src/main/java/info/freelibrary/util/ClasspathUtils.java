@@ -33,11 +33,6 @@ public final class ClasspathUtils {
     private static final String NO = "no";
 
     /**
-     * The classpath delimiter.
-     */
-    private static final String DELIMETER = ":";
-
-    /**
      * A constant for the Jar extension.
      */
     private static final String JAR_EXT = "jar";
@@ -62,7 +57,7 @@ public final class ClasspathUtils {
     public static String[] getDirs() {
         final List<String> list = new ArrayList<>();
 
-        for (final String filename : System.getProperty(CLASSPATH).split(DELIMETER)) {
+        for (final String filename : System.getProperty(CLASSPATH).split(File.pathSeparator)) {
             final File file = new File(filename);
 
             LOGGER.debug(MessageCodes.UTIL_003, file, file.isDirectory() ? YES : NO);
@@ -83,7 +78,7 @@ public final class ClasspathUtils {
     public static File[] getDirFiles() {
         final List<File> list = new ArrayList<>();
 
-        for (final String filename : System.getProperty(CLASSPATH).split(DELIMETER)) {
+        for (final String filename : System.getProperty(CLASSPATH).split(File.pathSeparator)) {
             final File file = new File(filename);
 
             LOGGER.debug(MessageCodes.UTIL_003, file, file.isDirectory() ? YES : NO);
@@ -106,7 +101,7 @@ public final class ClasspathUtils {
     public static String[] getDirs(final FilenameFilter aFilter) {
         final List<String> list = new ArrayList<>();
 
-        for (final String filename : System.getProperty(CLASSPATH).split(DELIMETER)) {
+        for (final String filename : System.getProperty(CLASSPATH).split(File.pathSeparator)) {
             final File file = new File(filename);
 
             if (aFilter.accept(file.getParentFile(), file.getName()) && file.isDirectory()) {
@@ -127,7 +122,7 @@ public final class ClasspathUtils {
     public static File[] getDirFiles(final FilenameFilter aFilter) {
         final List<File> list = new ArrayList<>();
 
-        for (final String filename : System.getProperty(CLASSPATH).split(DELIMETER)) {
+        for (final String filename : System.getProperty(CLASSPATH).split(File.pathSeparator)) {
             final File file = new File(filename);
 
             LOGGER.debug(MessageCodes.UTIL_003, file, file.isDirectory() ? YES : NO);

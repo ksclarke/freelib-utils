@@ -1,9 +1,11 @@
 
 package info.freelibrary.util;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -14,9 +16,15 @@ import java.lang.reflect.Modifier;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.Set;
 import java.util.UUID;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests for the {@link FileUtils} class.
@@ -41,6 +49,24 @@ public class FileUtilsTest {
     /** A wildcard constant. */
     private static final String WILDCARD = ".*";
 
+    /** A regex for text files. */
+    private static final String TXT_REGEX = ".*\\.txt";
+
+    /** A test folder name constant. */
+    private static final String TEST_FOLDER_NAME = "test_folder";
+
+    /** A POSIX 0755 permissions string. */
+    private static final String PERMS_755 = "rwxr-xr-x";
+
+    /** A POSIX 0644 permissions string. */
+    private static final String PERMS_644 = "rw-r--r--";
+
+    /** A read permission flag. */
+    private static final String READ_PERM = "r";
+
+    /** A read-write-execute permission flag. */
+    private static final String RWX_PERM = "rwx";
+
     /**
      * Tests using the private constructor.
      *
@@ -54,7 +80,7 @@ public class FileUtilsTest {
             throws NoSuchMethodException, IllegalAccessException, InvocationTargetException, InstantiationException {
         final Constructor<FileUtils> constructor = FileUtils.class.getDeclaredConstructor();
 
-        assertTrue("Constructor should be private", Modifier.isPrivate(constructor.getModifiers()));
+        assertTrue(Modifier.isPrivate(constructor.getModifiers()), "Constructor should be private");
 
         constructor.setAccessible(true);
         constructor.newInstance();
@@ -88,12 +114,10 @@ public class FileUtilsTest {
 
     /**
      * Tests copy(File, File).
-     *
-     * @throws IOException If there is trouble copying.
      */
-    @Test(expected = IOException.class)
-    public void testCopyFileFileDir() throws IOException {
-        FileUtils.copy(TEST_FILE, TMP_DIR);
+    @Test
+    public void testCopyFileFileDir() {
+        assertThrows(IOException.class, () -> FileUtils.copy(TEST_FILE, TMP_DIR));
     }
 
     /**
@@ -156,12 +180,11 @@ public class FileUtilsTest {
 
     /**
      * Tests listFiles(File, FilenameFilter, Boolean, String).
-     *
-     * @throws FileNotFoundException If the file isn't found
      */
-    @Test(expected = FileNotFoundException.class)
-    public void testListFilesFileFilenameFilterBooleanString() throws FileNotFoundException {
-        FileUtils.listFiles(new File(DOES_NOT_EXIST), new RegexFileFilter(WILDCARD), true, new String[] {});
+    @Test
+    public void testListFilesFileFilenameFilterBooleanString() {
+        assertThrows(FileNotFoundException.class, () -> FileUtils.listFiles(new File(DOES_NOT_EXIST),
+                new RegexFileFilter(WILDCARD), true, new String[] {}));
     }
 
     /**
@@ -176,13 +199,68 @@ public class FileUtilsTest {
     }
 
     /**
-     * Tests listFiles(File, FilenameFilter, Boolean, String array).
+     * Tests listFiles(File, FilenameFilter, Boolean, String array) ignores matching directories recursively.
      *
      * @throws FileNotFoundException If the file isn't found
      */
     @Test
     public void testListFilesFileFilenameFilterBooleanStringFileTargetIgnored() throws FileNotFoundException {
-        assertEquals(3, FileUtils.listFiles(TEST_FOLDER, new RegexFileFilter(".*\\.txt"), true, "test_folder").length);
+        assertEquals(2, FileUtils.listFiles(TEST_FOLDER, new RegexFileFilter(TXT_REGEX), true,
+                TEST_FOLDER_NAME).length);
+    }
+
+    /**
+     * Tests listFiles(File, FilenameFilter, Boolean, String...) with an unsorted ignore list.
+     *
+     * @throws FileNotFoundException If the file isn't found
+     */
+    @Test
+    public void testListFilesUnsortedIgnoreList() throws FileNotFoundException {
+        assertEquals(1, FileUtils.listFiles(TEST_FOLDER, new RegexFileFilter(TXT_REGEX), true, "test_folder2",
+                TEST_FOLDER_NAME).length);
+    }
+
+    /**
+     * Tests {@link FileUtils#convertToInt(Set)} and {@link FileUtils#convertToPermissionsSet(int)}.
+     */
+    @Test
+    public void testConvertPermissionsRoundTrip() {
+        assertEquals(0755, FileUtils.convertToInt(PosixFilePermissions.fromString(PERMS_755)));
+        assertEquals(0644, FileUtils.convertToInt(PosixFilePermissions.fromString(PERMS_644)));
+        assertEquals(0700, FileUtils.convertToInt(PosixFilePermissions.fromString("rwx------")));
+        assertEquals(PosixFilePermissions.fromString(PERMS_755), FileUtils.convertToPermissionsSet(0755));
+        assertEquals(PosixFilePermissions.fromString(PERMS_644), FileUtils.convertToPermissionsSet(0644));
+
+        for (int mode = 0; mode <= 0777; mode++) {
+            final Set<PosixFilePermission> perms = FileUtils.convertToPermissionsSet(mode);
+            assertEquals(mode, FileUtils.convertToInt(perms));
+        }
+    }
+
+    /**
+     * Tests {@link FileUtils#dirIsUseable(String, String)}.
+     *
+     * @throws IOException If creating the temporary directory fails
+     */
+    @Test
+    public void testDirIsUseable() throws IOException {
+        final File tempDir = Files.createTempDirectory("freelib-dir-useable-").toFile();
+
+        try {
+            assertTrue(FileUtils.dirIsUseable(tempDir.getAbsolutePath(), READ_PERM));
+            assertTrue(FileUtils.dirIsUseable(tempDir.getAbsolutePath(), "rw"));
+            assertTrue(FileUtils.dirIsUseable(tempDir.getAbsolutePath(), RWX_PERM));
+            assertFalse(FileUtils.dirIsUseable(TEST_FILE.getAbsolutePath(), READ_PERM));
+
+            if (tempDir.setWritable(false) && !tempDir.canWrite()) {
+                assertTrue(FileUtils.dirIsUseable(tempDir.getAbsolutePath(), READ_PERM));
+                assertFalse(FileUtils.dirIsUseable(tempDir.getAbsolutePath(), "w"));
+                assertFalse(FileUtils.dirIsUseable(tempDir.getAbsolutePath(), RWX_PERM));
+            }
+        } finally {
+            tempDir.setWritable(true);
+            FileUtils.delete(tempDir);
+        }
     }
 
     /**
@@ -231,17 +309,70 @@ public class FileUtilsTest {
         final URL url = URI.create("file://" + path).toURL();
         final File testFile = FileUtils.toFile(url);
 
-        assertTrue("Failed to test: " + url, testFile.exists());
+        assertTrue(testFile.exists(), "Failed to test: " + url);
     }
 
     /**
      * Tests toFileURL.
-     *
-     * @throws MalformedURLException If the supplied URL is malformed
      */
-    @Test(expected = MalformedURLException.class)
-    public void testToFileURLBad() throws MalformedURLException {
-        FileUtils.toFile(URI.create("http://example.org").toURL());
+    @Test
+    public void testToFileURLBad() {
+        assertThrows(MalformedURLException.class, () -> FileUtils.toFile(URI.create("http://example.org").toURL()));
+    }
+
+    /**
+     * Tests that {@link FileUtils#delete(File)} does not follow directory symlinks into external targets.
+     *
+     * @throws IOException If creating test files fails
+     */
+    @Test
+    public void testDeleteDoesNotFollowSymlink() throws IOException {
+        final Path tempRoot = Files.createTempDirectory("freelib-del-symlink-");
+        final Path dirToDelete = Files.createDirectories(tempRoot.resolve("victim"));
+        final Path externalDir = Files.createDirectories(tempRoot.resolve("external"));
+        final Path externalFile = externalDir.resolve("keep.txt");
+
+        try {
+            Files.write(externalFile, "keep".getBytes(StandardCharsets.UTF_8));
+            Files.createSymbolicLink(dirToDelete.resolve("link"), externalDir);
+
+            assertTrue(FileUtils.delete(dirToDelete.toFile()));
+            assertFalse(Files.exists(dirToDelete));
+            assertTrue(Files.exists(externalFile));
+        } finally {
+            FileUtils.delete(tempRoot.toFile());
+        }
+    }
+
+    /**
+     * Tests that {@link FileUtils#copy(File, File)} does not follow symlinks or loop on symlink cycles.
+     *
+     * @throws IOException If creating test files fails
+     */
+    @Test
+    public void testCopyDoesNotFollowSymlink() throws IOException {
+        final Path tempRoot = Files.createTempDirectory("freelib-copy-symlink-");
+        final Path srcDir = Files.createDirectories(tempRoot.resolve("src"));
+        final Path dstDir = tempRoot.resolve("dst");
+        final Path externalDir = Files.createDirectories(tempRoot.resolve("ext"));
+        final String regularFile = "regular.txt";
+        final String extLink = "ext-link";
+        final String cycleLink = "cycle-link";
+
+        try {
+            Files.write(srcDir.resolve(regularFile), "regular".getBytes(StandardCharsets.UTF_8));
+            Files.write(externalDir.resolve("secret.txt"), "secret".getBytes(StandardCharsets.UTF_8));
+            Files.createSymbolicLink(srcDir.resolve(extLink), externalDir);
+            Files.createSymbolicLink(srcDir.resolve(cycleLink), srcDir);
+
+            FileUtils.copy(srcDir.toFile(), dstDir.toFile());
+
+            assertTrue(Files.exists(dstDir.resolve(regularFile)));
+            assertFalse(Files.exists(dstDir.resolve(extLink)));
+            assertFalse(Files.exists(dstDir.resolve(cycleLink)));
+        } finally {
+            FileUtils.delete(tempRoot.toFile());
+        }
     }
 
 }

@@ -65,7 +65,11 @@ public final class ByteUtils {
      * @param aArray An array of bytes
      */
     public static void reverse(final byte[] aArray) {
-        reverse(aArray, 0, aArray.length - 1);
+        Objects.requireNonNull(aArray);
+
+        if (aArray.length != 0) {
+            reverse(aArray, 0, aArray.length - 1);
+        }
     }
 
     /**
@@ -78,13 +82,36 @@ public final class ByteUtils {
      */
     public static void reverse(final byte[] aByteArray, final int aStart, final int aEnd) {
         Objects.requireNonNull(aByteArray);
-        checkPositionIndexes(aStart, aEnd, aByteArray.length);
+        checkElementIndexes(aStart, aEnd, aByteArray.length);
 
         for (int index = aStart, jndex = aEnd; index < jndex; index++, jndex--) {
             final byte tmpByte = aByteArray[index];
 
             aByteArray[index] = aByteArray[jndex];
             aByteArray[jndex] = tmpByte;
+        }
+    }
+
+    /**
+     * Check inclusive element range indices.
+     *
+     * @param aStart A start index
+     * @param aEnd An end index
+     * @param aSize A size
+     * @throws IndexOutOfBoundsException If the supplied index falls outside of the valid element bounds
+     * @throws IllegalArgumentException If the supplied end index precedes the supplied start index
+     */
+    private static void checkElementIndexes(final int aStart, final int aEnd, final int aSize) {
+        if (aStart < 0 || aStart >= aSize) {
+            throw new IndexOutOfBoundsException(LOGGER.getMessage(MessageCodes.UTIL_070, aStart));
+        }
+
+        if (aEnd < 0 || aEnd >= aSize) {
+            throw new IndexOutOfBoundsException(LOGGER.getMessage(MessageCodes.UTIL_071, aEnd));
+        }
+
+        if (aStart > aEnd) {
+            throw new IllegalArgumentException(LOGGER.getMessage(MessageCodes.UTIL_069, aStart, aEnd));
         }
     }
 
@@ -98,11 +125,11 @@ public final class ByteUtils {
      * @throws IllegalArgumentException If the supplied end position precedes the supplied start position
      */
     private static void checkPositionIndexes(final int aStart, final int aEnd, final int aSize) {
-        if (aStart < 0 || aStart >= aSize) {
+        if (aStart < 0 || aStart > aSize) {
             throw new IndexOutOfBoundsException(LOGGER.getMessage(MessageCodes.UTIL_070, aStart));
         }
 
-        if (aEnd < 0 || aEnd >= aSize) {
+        if (aEnd < 0 || aEnd > aSize) {
             throw new IndexOutOfBoundsException(LOGGER.getMessage(MessageCodes.UTIL_071, aEnd));
         }
 
@@ -265,7 +292,7 @@ public final class ByteUtils {
 
         @Override
         public boolean isEmpty() {
-            return false;
+            return size() == 0;
         }
 
         @Override
@@ -312,6 +339,10 @@ public final class ByteUtils {
 
         @Override
         public String toString() {
+            if (isEmpty()) {
+                return "[]";
+            }
+
             final StringBuilder builder = new StringBuilder(size() * 5);
 
             builder.append('[').append(myArray[myStart]);

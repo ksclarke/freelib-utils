@@ -58,25 +58,27 @@ public class CustomBundleControl extends ResourceBundle.Control {
     throws IllegalAccessException, InstantiationException, IOException {
         checkForNull(aBaseName, aLocale, aFormat, aClassLoader);
 
-        if (canRead(aFormat)) {
-            final String bundleName = toBundleName(aBaseName, aLocale);
-            final String resourceName = toResourceName(bundleName, aFormat);
-            final URL url;
+        if (!canRead(aFormat)) {
+            return null;
+        }
 
-            if (!aReload) {
-                try (InputStream bundleStream = aClassLoader.getResourceAsStream(resourceName)) {
+        final String bundleName = toBundleName(aBaseName, aLocale);
+        final String resourceName = toResourceName(bundleName, aFormat);
+        final URL url;
+
+        if (!aReload) {
+            try (InputStream bundleStream = aClassLoader.getResourceAsStream(resourceName)) {
+                if (bundleStream != null) {
                     return makeBundle(bundleStream, aFormat);
                 }
             }
+        } else if ((url = aClassLoader.getResource(resourceName)) != null) {
+            final URLConnection connection = url.openConnection();
 
-            if ((url = aClassLoader.getResource(resourceName)) != null) {
-                final URLConnection connection = url.openConnection();
+            connection.setUseCaches(false);
 
-                connection.setUseCaches(false);
-
-                try (InputStream bundleStream = connection.getInputStream()) {
-                    return makeBundle(bundleStream, aFormat);
-                }
+            try (InputStream bundleStream = connection.getInputStream()) {
+                return makeBundle(bundleStream, aFormat);
             }
         }
 

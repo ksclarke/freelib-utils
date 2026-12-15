@@ -44,6 +44,6 @@ public final class DoubleUtils {
             return aDouble;
         }
 
-        throw new IllegalArgumentException("'{}' isn't a positive double");
+        throw new IllegalArgumentException(StringUtils.format("'{}' isn't a positive double", aDouble));
     }
 }

@@ -9,7 +9,7 @@ import java.net.URI;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
-import java.nio.file.Paths;
+import java.nio.file.Path;
 import java.util.Enumeration;
 import java.util.LinkedList;
 import java.util.List;
@@ -98,25 +98,34 @@ public final class JarUtils {
      * @throws NoSuchFileException If the Jar file cannot be found at the supplied path
      */
     public static void extract(final JarFile aJarFile, final String aFilePath, final File aDestDir) throws IOException {
+        final Path destDir = aDestDir.toPath().toAbsolutePath().normalize();
+
         try (aJarFile) {
-            final Enumeration<JarEntry> entries = aJarFile.entries();
+            final JarEntry entry = aJarFile.getJarEntry(aFilePath);
 
-            while (entries.hasMoreElements()) {
-                final JarEntry entry = entries.nextElement();
-                final String entryName = entry.getName();
-                final File file = new File(aDestDir + File.separator + entryName);
+            if (entry == null) {
+                return;
+            }
 
-                if (entryName.equals(aFilePath)) {
-                    final File parent = file.getParentFile();
+            final String entryName = entry.getName();
+            final Path targetPath = destDir.resolve(entryName).normalize();
 
-                    if (!parent.exists() && !parent.mkdirs()) {
-                        throw new IOException(LOGGER.getI18n(MessageCodes.UTIL_038, file));
-                    }
+            if (!targetPath.startsWith(destDir) || targetPath.equals(destDir)) {
+                throw new IOException("Jar entry is outside of the target directory: " + entryName);
+            }
 
-                    try (InputStream inputStream = aJarFile.getInputStream(entry);
-                            OutputStream outputStream = Files.newOutputStream(Paths.get(file.getAbsolutePath()))) {
-                        IOUtils.copyStream(inputStream, outputStream);
-                    }
+            if (entry.isDirectory()) {
+                Files.createDirectories(targetPath);
+            } else {
+                final Path parent = targetPath.getParent();
+
+                if (parent != null) {
+                    Files.createDirectories(parent);
+                }
+
+                try (InputStream inputStream = aJarFile.getInputStream(entry);
+                        OutputStream outputStream = Files.newOutputStream(targetPath)) {
+                    IOUtils.copyStream(inputStream, outputStream);
                 }
             }
         } // Close JarFile when done with it

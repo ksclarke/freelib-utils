@@ -1,6 +1,10 @@
 
 package info.freelibrary.util;
 
+import java.io.StringReader;
+import java.io.StringWriter;
+
+import javax.xml.XMLConstants;
 import javax.xml.transform.OutputKeys;
 import javax.xml.transform.Source;
 import javax.xml.transform.Transformer;
@@ -9,8 +13,6 @@ import javax.xml.transform.TransformerException;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.stream.StreamResult;
 import javax.xml.transform.stream.StreamSource;
-import java.io.StringReader;
-import java.io.StringWriter;
 
 /**
  * Utilities for working with XML.
@@ -50,6 +52,9 @@ public final class XmlUtils {
         final TransformerFactory transformerFactory = TransformerFactory.newInstance();
         final Transformer transformer;
 
+        transformerFactory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        transformerFactory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, Constants.EMPTY);
+        transformerFactory.setAttribute(XMLConstants.ACCESS_EXTERNAL_STYLESHEET, Constants.EMPTY);
         transformerFactory.setAttribute("indent-number", aIndentation);
         transformer = transformerFactory.newTransformer();
         transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, YES);

@@ -11,6 +11,11 @@ import java.util.ResourceBundle;
 public final class LoggerFactory {
 
     /**
+     * The default resource bundle name.
+     */
+    private static final String DEFAULT_BUNDLE = "messages";
+
+    /**
      * Creates a new logger factory.
      */
     private LoggerFactory() {
@@ -25,7 +30,7 @@ public final class LoggerFactory {
      * @return A resource bundle aware logger
      */
     public static Logger getLogger(final Class<?> aClass) {
-        return getLogger(aClass.getName(), null);
+        return getLogger(aClass.getName(), DEFAULT_BUNDLE);
     }
 
     /**
@@ -36,7 +41,7 @@ public final class LoggerFactory {
      * @return A resource bundle aware logger
      */
     public static Logger getLogger(final String aName) {
-        return getLogger(aName, null);
+        return getLogger(aName, DEFAULT_BUNDLE);
     }
 
     /**

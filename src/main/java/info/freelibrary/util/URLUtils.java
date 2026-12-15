@@ -15,6 +15,7 @@ import java.text.StringCharacterIterator;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Scanner;
+import java.util.regex.Pattern;
 
 import info.freelibrary.util.warnings.PMD;
 
@@ -44,6 +45,11 @@ public final class URLUtils {
     private static final String PERCENT = "%25";
 
     /**
+     * A pattern matching literal '%' characters not followed by two hex digits.
+     */
+    private static final Pattern UNESCAPED_PERCENT = Pattern.compile("%(?![0-9a-fA-F]{2})");
+
+    /**
      * A simple URL protocol delimiter.
      */
     private static final String SIMPLE_PREFIX = FILE_PROTOCOL + ":/";
@@ -61,7 +67,7 @@ public final class URLUtils {
     }
 
     /**
-     * Decodes an encoded path. If it has been doubly encoded, it is doubly decoded.
+     * Decodes a percent-encoded path in a single pass.
      *
      * @param aString An encoded path
      * @return A decoded path
@@ -71,7 +77,7 @@ public final class URLUtils {
     }
 
     /**
-     * Decodes an encoded path. If it has been doubly encoded, it is doubly decoded.
+     * Decodes a percent-encoded path in a single pass.
      *
      * @param aURL An encoded URL String
      * @param aEncoding A character encoding to use for the string decoding
@@ -79,16 +85,12 @@ public final class URLUtils {
      * @throws UnsupportedEncodingI18nException If the JVM doesn't support the supplied encoding
      */
     public static String decode(final String aURL, final String aEncoding) {
-        String urlString = aURL;
-        String decodedString;
+        final String sanitized = UNESCAPED_PERCENT.matcher(aURL).replaceAll(PERCENT);
+        final String decodedString;
 
         try {
-            do {
-                decodedString = urlString;
-
-                // Java's URLDecoder needs a little help with occurrences of '%' that aren't percent escaped values
-                urlString = URLDecoder.decode(decodedString.replaceAll("%(?![0-9a-fA-F]{2})", PERCENT), aEncoding);
-            } while (!urlString.equals(decodedString));
+            // Java's URLDecoder needs a little help with occurrences of '%' that aren't percent escaped values
+            decodedString = URLDecoder.decode(sanitized, aEncoding);
         } catch (final UnsupportedEncodingException details) {
             throw new UnsupportedEncodingI18nException(details, aEncoding);
         }
@@ -101,7 +103,7 @@ public final class URLUtils {
     }
 
     /**
-     * Percent-encodes supplied string but only after decoding it completely first.
+     * Percent-encodes supplied string after decoding it once first.
      *
      * @param aString The string to encode
      * @param aIgnoreSlashFlag Whether slashes should be encoded or not
