@@ -307,8 +307,7 @@ public class FileUtilsTest {
      */
     @Test
     public void testToFileURL() throws MalformedURLException {
-        final String path = new File(TEST_FOLDER_MAP).getAbsolutePath();
-        final URL url = URI.create("file://" + path).toURL();
+        final URL url = new File(TEST_FOLDER_MAP).toPath().toAbsolutePath().toUri().toURL();
         final File testFile = FileUtils.toFile(url);
 
         assertTrue(testFile.exists(), "Failed to test: " + url);

@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.MalformedURLException;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLConnection;
 import java.nio.channels.FileChannel;
@@ -527,7 +528,9 @@ public final class FileUtils {
     }
 
     /**
-     * Returns a Java <code>File</code> for the supplied file-based URL.
+     * Returns a Java <code>File</code> for the supplied file-based URL. Percent-encoded characters in the URL's path
+     * (e.g., <code>%20</code>) are decoded. A URL that can't be converted to a platform path (e.g., a relative
+     * <code>file:</code> URL) has its <code>file:</code> prefix removed and the remainder used as is.
      *
      * @param aURL A URL that has a file protocol
      * @return A Java <code>File</code> for the supplied URL
@@ -535,7 +538,11 @@ public final class FileUtils {
      */
     public static File toFile(final URL aURL) throws MalformedURLException {
         if (FILE_TYPE.equals(aURL.getProtocol())) {
-            return new File(aURL.toString().replace("file:", EMPTY));
+            try {
+                return Paths.get(aURL.toURI()).toFile();
+            } catch (final URISyntaxException | IllegalArgumentException details) {
+                return new File(aURL.toString().replace("file:", EMPTY));
+            }
         }
 
         throw new MalformedURLException(LOGGER.getI18n(MessageCodes.UTIL_036, aURL));

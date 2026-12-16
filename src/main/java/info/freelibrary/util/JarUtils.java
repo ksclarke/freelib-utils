@@ -37,6 +37,11 @@ public final class JarUtils {
     public static final String JAR_URL_PROTOCOL = "jar:file://";
 
     /**
+     * The scheme prefix of a Jar URL.
+     */
+    private static final String JAR_PROTOCOL = "jar:";
+
+    /**
      * The logger used by the Jar utilities.
      */
     private static final Logger LOGGER = LoggerFactory.getLogger(JarUtils.class, MessageCodes.BUNDLE);
@@ -144,7 +149,8 @@ public final class JarUtils {
     public static void extract(final String aJarFilePath, final String aFilePath, final File aDestDir)
             throws IOException {
         if (aJarFilePath.startsWith(JAR_URL_PROTOCOL)) {
-            extract(URI.create(aJarFilePath + JAR_URL_DELIMITER + aFilePath).toURL(), aDestDir);
+            // The rest is a system file path, which isn't a valid URL path on all platforms (e.g., Windows)
+            extract(new File(aJarFilePath.substring(JAR_URL_PROTOCOL.length())), aFilePath, aDestDir);
         } else {
             extract(new File(aJarFilePath), aFilePath, aDestDir);
         }
@@ -168,8 +174,24 @@ public final class JarUtils {
             throw new MalformedUrlException(LOGGER.getMessage(MessageCodes.UTIL_072, aJarURL));
         }
 
-        jarFile = new File(jarURLParts[0].substring(aJarURL.getProtocol().length() + 4)); // Remove protocol
+        jarFile = toJarFile(jarURLParts[0], aJarURL);
         extract(jarFile, jarURLParts[1], aDestDir);
+    }
+
+    /**
+     * Gets the Jar file from the file URL part of a Jar URL (the part before the {@link #JAR_URL_DELIMITER}).
+     *
+     * @param aFileURL The file URL part of a Jar URL
+     * @param aJarURL The full Jar URL
+     * @return The Jar file
+     */
+    private static File toJarFile(final String aFileURL, final URL aJarURL) {
+        try {
+            return Path.of(URI.create(aFileURL)).toFile();
+        } catch (final IllegalArgumentException details) {
+            // Not a URI that maps to a platform path (e.g., it has unencoded spaces), so just remove the protocol
+            return new File(aFileURL.substring(aJarURL.getProtocol().length() + 4));
+        }
     }
 
     /**
@@ -185,7 +207,8 @@ public final class JarUtils {
         for (final JarFile jarFile : ClasspathUtils.getJarFiles()) {
             try (jarFile) {
                 final Manifest manifest = jarFile.getManifest();
-                final URL jarURL = URI.create(JAR_URL_PROTOCOL + jarFile.getName() + JAR_URL_DELIMITER).toURL();
+                final URL jarURL = URI.create(JAR_PROTOCOL + Path.of(jarFile.getName()).toUri() + JAR_URL_DELIMITER)
+                        .toURL();
 
                 urlList.add(jarURL);
 

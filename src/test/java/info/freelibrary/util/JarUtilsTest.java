@@ -95,9 +95,10 @@ public class JarUtilsTest {
      */
     @Test
     public void testExtractURLStringFile() throws IOException {
-        JarUtils.extract(URI.create(
-                JarUtils.JAR_URL_PROTOCOL + JAR_FILE.getAbsolutePath() + JarUtils.JAR_URL_DELIMITER + TEST_FILE_PATH)
-                .toURL(), myTmpDir);
+        final URI jarFileURI = JAR_FILE.toPath().toAbsolutePath().toUri();
+
+        JarUtils.extract(URI.create("jar:" + jarFileURI + JarUtils.JAR_URL_DELIMITER + TEST_FILE_PATH).toURL(),
+                myTmpDir);
         assertTrue(new File(myTmpDir, TEST_FILE_PATH).exists());
     }
 
