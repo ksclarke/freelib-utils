@@ -7,7 +7,7 @@
     <version>${revision}</version>
     <name>FreeLibrary Utilities</name>
     <description>A small collection of utility classes</description>
-    <url>http://projects.freelibrary.info/freelib-utils</url>
+    <url>https://github.com/ksclarke/freelib-utils</url>
 
     <licenses>
         <license>
@@ -49,19 +49,16 @@
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-api</artifactId>
-            <version>5.14.0</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-params</artifactId>
-            <version>5.14.0</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-engine</artifactId>
-            <version>5.14.0</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -104,9 +101,6 @@
             </plugin>
             <plugin>
                 <artifactId>maven-checkstyle-plugin</artifactId>
-                <configuration>
-                    <suppressionsLocation>${basedir}/src/main/tools/checkstyle/checkstyle-suppressions.xml</suppressionsLocation>
-                </configuration>
             </plugin>
             <plugin>
                 <artifactId>maven-pmd-plugin</artifactId>
@@ -119,11 +113,6 @@
             </plugin>
             <plugin>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <forkCount>5</forkCount>
-                    <!--suppress UnresolvedMavenProperty -->
-                    <argLine>${jacoco.agent.arg}</argLine>
-                </configuration>
             </plugin>
         </plugins>
     </build>
@@ -132,7 +121,7 @@
     <parent>
         <artifactId>freelib-parent</artifactId>
         <groupId>info.freelibrary</groupId>
-        <version>14.3.8</version>
+        <version>14.4.0</version>
     </parent>
 
 </project>

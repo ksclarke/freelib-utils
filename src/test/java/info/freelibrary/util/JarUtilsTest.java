@@ -21,8 +21,8 @@ import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
 import java.util.regex.Pattern;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Test for {@link info.freelibrary.util.JarUtils}.
@@ -48,18 +48,9 @@ public class JarUtilsTest {
     /** A destination directory name used in extraction tests. */
     private static final String DEST_DIR_NAME = "dest";
 
-    /**
-     * The JDK's temporary directory.
-     */
-    private static final File TMP_DIR = new File(System.getProperty("java.io.tmpdir"));
-
-    /**
-     * Test clean-up performed after test has run.
-     */
-    @AfterEach
-    public void afterTest() {
-        FileUtils.delete(new File(TMP_DIR, "test_folder"));
-    }
+    /** A temporary directory, created by JUnit for each test and deleted afterwards. */
+    @TempDir
+    private File myTmpDir;
 
     /**
      * Tests the JarUtils contains method.
@@ -76,8 +67,8 @@ public class JarUtilsTest {
      */
     @Test
     public void testExtractFileStringFile() throws IOException {
-        JarUtils.extract(JAR_FILE, TEST_FILE_PATH, TMP_DIR);
-        assertTrue(new File(TMP_DIR, TEST_FILE_PATH).exists());
+        JarUtils.extract(JAR_FILE, TEST_FILE_PATH, myTmpDir);
+        assertTrue(new File(myTmpDir, TEST_FILE_PATH).exists());
     }
 
     /**
@@ -85,7 +76,7 @@ public class JarUtilsTest {
      */
     @Test
     public void testExtractNoSuchFile() {
-        assertThrows(NoSuchFileException.class, () -> JarUtils.extract("test_folder.jar", EMPTY, TMP_DIR));
+        assertThrows(NoSuchFileException.class, () -> JarUtils.extract("test_folder.jar", EMPTY, myTmpDir));
     }
 
     /**
@@ -93,8 +84,8 @@ public class JarUtilsTest {
      */
     @Test
     public void testExtractStringStringFile() throws IOException {
-        JarUtils.extract(JarUtils.JAR_URL_PROTOCOL + JAR_FILE.getAbsolutePath(), TEST_FILE_PATH, TMP_DIR);
-        assertTrue(new File(TMP_DIR, TEST_FILE_PATH).exists());
+        JarUtils.extract(JarUtils.JAR_URL_PROTOCOL + JAR_FILE.getAbsolutePath(), TEST_FILE_PATH, myTmpDir);
+        assertTrue(new File(myTmpDir, TEST_FILE_PATH).exists());
     }
 
     /**
@@ -106,8 +97,8 @@ public class JarUtilsTest {
     public void testExtractURLStringFile() throws IOException {
         JarUtils.extract(URI.create(
                 JarUtils.JAR_URL_PROTOCOL + JAR_FILE.getAbsolutePath() + JarUtils.JAR_URL_DELIMITER + TEST_FILE_PATH)
-                .toURL(), TMP_DIR);
-        assertTrue(new File(TMP_DIR, TEST_FILE_PATH).exists());
+                .toURL(), myTmpDir);
+        assertTrue(new File(myTmpDir, TEST_FILE_PATH).exists());
     }
 
     /**

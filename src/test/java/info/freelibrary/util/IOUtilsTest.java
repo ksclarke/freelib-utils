@@ -17,6 +17,7 @@ import javax.imageio.stream.FileImageOutputStream;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Test of IOUtils.
@@ -32,11 +33,12 @@ public class IOUtilsTest {
     /** A test file. */
     private static final File JAR_FILE = new File("src/test/resources/test_folder.jar");
 
-    /** A temporary directory used in testing. */
-    private static final File TMP_DIR = new File(System.getProperty("java.io.tmpdir"));
-
     /** A constant for 'yes'. */
     private static final String YES = "yes";
+
+    /** A temporary directory, created by JUnit for each test and deleted afterwards. */
+    @TempDir
+    private File myTmpDir;
 
     /**
      * Tests closeQuietly(Reader).
@@ -56,7 +58,7 @@ public class IOUtilsTest {
     @Test
     public void testCloseQuietlyWriter() {
         try {
-            IOUtils.closeQuietly(new FileWriter(new File(TMP_DIR, UUID.randomUUID().toString())));
+            IOUtils.closeQuietly(new FileWriter(new File(myTmpDir, UUID.randomUUID().toString())));
         } catch (final IOException details) {
             Assertions.fail(details.getMessage());
         }
@@ -92,7 +94,7 @@ public class IOUtilsTest {
     @Test
     public void testCloseQuietlyImageOutputStream() {
         try {
-            IOUtils.closeQuietly(new FileImageOutputStream(new File(TMP_DIR, UUID.randomUUID().toString())));
+            IOUtils.closeQuietly(new FileImageOutputStream(new File(myTmpDir, UUID.randomUUID().toString())));
         } catch (final IOException details) {
             Assertions.fail(details.getMessage());
         }
@@ -104,7 +106,7 @@ public class IOUtilsTest {
     @Test
     public void testCloseQuietlyOutputStream() {
         try {
-            IOUtils.closeQuietly(new FileOutputStream(new File(TMP_DIR, UUID.randomUUID().toString())));
+            IOUtils.closeQuietly(new FileOutputStream(new File(myTmpDir, UUID.randomUUID().toString())));
         } catch (final IOException details) {
             Assertions.fail(details.getMessage());
         }

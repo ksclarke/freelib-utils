@@ -4,8 +4,11 @@ package info.freelibrary.util;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
@@ -19,6 +22,8 @@ import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import info.freelibrary.util.NativeLibraryLoader.Architecture;
 
@@ -200,6 +205,62 @@ public class NativeLibraryLoaderTest {
 
         constructor.setAccessible(true);
         constructor.newInstance();
+    }
+
+    /**
+     * Tests detecting the architecture from the operating system name and processor architecture.
+     *
+     * @param aOsName An operating system name
+     * @param aOsArch A processor architecture
+     * @param aExpected The architecture that should be detected
+     */
+    @ParameterizedTest
+    @CsvSource({ "Linux, i386, LINUX_32", "Linux, amd64, LINUX_64", "Linux, x86_64, LINUX_64",
+        "Linux, aarch64, LINUX_ARM", "Linux, arm, LINUX_ARM", "Linux, ppc64, UNKNOWN", "Linux, sparc, UNKNOWN",
+        "Windows 11, x86, WINDOWS_32", "Windows 11, amd64, WINDOWS_64", "Windows 11, aarch64, UNKNOWN",
+        "Mac OS X, i386, OSX_32", "Mac OS X, x86_64, OSX_64", "Mac OS X, aarch64, OSX_ARM", "Mac OS X, ppc, OSX_PPC",
+        "SunOS, amd64, UNKNOWN" })
+    public void testDetectArchitecture(final String aOsName, final String aOsArch, final Architecture aExpected) {
+        assertEquals(aExpected, NativeLibraryLoader.detectArchitecture(aOsName, aOsArch));
+    }
+
+    /**
+     * Tests that a missing operating system name or processor architecture gives an unknown architecture.
+     */
+    @Test
+    public void testDetectArchitectureWithNulls() {
+        assertEquals(Architecture.UNKNOWN, NativeLibraryLoader.detectArchitecture(null, "amd64"));
+        assertEquals(Architecture.UNKNOWN, NativeLibraryLoader.detectArchitecture("GNU/Linux", null));
+    }
+
+    /**
+     * Tests the platform-specific library file names.
+     *
+     * @param aArchitecture An architecture
+     * @param aExpected The library file name expected for that architecture
+     */
+    @ParameterizedTest
+    @CsvSource({ "LINUX_32, libexample.so", "LINUX_64, libexample.so", "LINUX_ARM, libexample.so",
+        "WINDOWS_32, example.dll", "WINDOWS_64, example.dll", "OSX_32, libexample.dylib", "OSX_64, libexample.dylib",
+        "OSX_ARM, libexample.dylib", "OSX_PPC, libexample.dylib" })
+    public void testGetPlatformLibraryName(final Architecture aArchitecture, final String aExpected) {
+        assertEquals(aExpected, NativeLibraryLoader.getPlatformLibraryName("example", aArchitecture));
+    }
+
+    /**
+     * Tests that an unknown architecture has no library file name.
+     */
+    @Test
+    public void testGetPlatformLibraryNameUnknown() {
+        assertNull(NativeLibraryLoader.getPlatformLibraryName("unknown", Architecture.UNKNOWN));
+    }
+
+    /**
+     * Tests that loading a library that isn't on the classpath fails with a {@link FileNotFoundException}.
+     */
+    @Test
+    public void testLoadMissingLibrary() {
+        assertThrows(FileNotFoundException.class, () -> NativeLibraryLoader.load("no-such-native-library"));
     }
 
 }

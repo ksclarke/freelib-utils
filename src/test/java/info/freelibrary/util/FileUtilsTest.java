@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Tests for the {@link FileUtils} class.
@@ -42,9 +43,6 @@ public class FileUtilsTest {
 
     /** A mapping of the test folder. */
     private static final String TEST_FOLDER_MAP = "target/test-classes/test_folder-map.txt";
-
-    /** A temporary file directory used in testing. */
-    private static final File TMP_DIR = new File(System.getProperty("java.io.tmpdir"));
 
     /** A wildcard constant. */
     private static final String WILDCARD = ".*";
@@ -66,6 +64,10 @@ public class FileUtilsTest {
 
     /** A read-write-execute permission flag. */
     private static final String RWX_PERM = "rwx";
+
+    /** A temporary directory, created by JUnit for each test and deleted afterwards. */
+    @TempDir
+    private File myTmpDir;
 
     /**
      * Tests using the private constructor.
@@ -93,7 +95,7 @@ public class FileUtilsTest {
      */
     @Test
     public void testCopyFileDir() throws IOException {
-        final File newDir = new File(TMP_DIR, UUID.randomUUID().toString());
+        final File newDir = new File(myTmpDir, UUID.randomUUID().toString());
 
         FileUtils.copy(TEST_FOLDER, newDir);
     }
@@ -105,7 +107,7 @@ public class FileUtilsTest {
      */
     @Test
     public void testCopyFileFile() throws IOException {
-        final File newFile = new File(TMP_DIR, UUID.randomUUID().toString());
+        final File newFile = new File(myTmpDir, UUID.randomUUID().toString());
 
         FileUtils.copy(TEST_FILE, newFile);
 
@@ -117,7 +119,7 @@ public class FileUtilsTest {
      */
     @Test
     public void testCopyFileFileDir() {
-        assertThrows(IOException.class, () -> FileUtils.copy(TEST_FILE, TMP_DIR));
+        assertThrows(IOException.class, () -> FileUtils.copy(TEST_FILE, myTmpDir));
     }
 
     /**

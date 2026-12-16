@@ -13,6 +13,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import info.freelibrary.util.test.I18nExceptionWrapper;
 
@@ -50,6 +51,10 @@ public class I18nExceptionTest {
 
     /** A message pattern constant. */
     private static final String MESSAGE = "{}";
+
+    /** A temporary directory, created by JUnit for each test and deleted afterwards. */
+    @TempDir
+    private File myTmpDir;
 
     /**
      * Sets up the testing environment.
@@ -104,9 +109,7 @@ public class I18nExceptionTest {
         assertEquals("1", new I18nExceptionWrapper(BUNDLE_NAME, VALUE_ONE, 1).getMessage());
 
         try {
-            final File file = File.createTempFile(UUID.randomUUID().toString(), TEXT_EXT);
-
-            file.deleteOnExit();
+            final File file = File.createTempFile(UUID.randomUUID().toString(), TEXT_EXT, myTmpDir);
             assertEquals(file.getAbsolutePath(), new I18nExceptionWrapper(BUNDLE_NAME, VALUE_ONE, file).getMessage());
         } catch (final IOException details) {
             fail(details.getMessage());
@@ -122,9 +125,7 @@ public class I18nExceptionTest {
         assertEquals("1 and 2", new I18nExceptionWrapper(BUNDLE_NAME, VALUE_TWO, 1, 2).getMessage());
 
         try {
-            final File file = File.createTempFile(UUID.randomUUID().toString(), TEXT_EXT);
-
-            file.deleteOnExit();
+            final File file = File.createTempFile(UUID.randomUUID().toString(), TEXT_EXT, myTmpDir);
 
             assertEquals(ONE_AND + file.getAbsolutePath(),
                     new I18nExceptionWrapper(BUNDLE_NAME, VALUE_TWO, ONE, file).getMessage());
@@ -133,9 +134,7 @@ public class I18nExceptionTest {
         }
 
         try {
-            final File file = File.createTempFile(UUID.randomUUID().toString(), TEXT_EXT);
-
-            file.deleteOnExit();
+            final File file = File.createTempFile(UUID.randomUUID().toString(), TEXT_EXT, myTmpDir);
 
             assertEquals(ONE_AND + file.getAbsolutePath(),
                     new I18nExceptionWrapper(BUNDLE_NAME, VALUE_TWO, ONE, file).getMessage());

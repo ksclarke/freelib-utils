@@ -10,3 +10,9 @@ updates:
       interval: "weekly"
     assignees:
       - "ksclarke"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    assignees:
+      - "ksclarke"

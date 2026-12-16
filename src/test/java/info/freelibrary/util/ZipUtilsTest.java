@@ -20,6 +20,7 @@ import java.util.zip.ZipInputStream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Tests of ZipUtils.
@@ -28,9 +29,6 @@ public class ZipUtilsTest {
 
     /** The logger for the tests. */
     private static final Logger LOGGER = LoggerFactory.getLogger(ZipUtilsTest.class, MessageCodes.BUNDLE);
-
-    /** A temporary directory used in testing. */
-    private static final File TMP_DIR = new File(System.getProperty("java.io.tmpdir"));
 
     /** A test file name. */
     private static final String FILE_NAME = "80_char_test_1.txt";
@@ -49,6 +47,10 @@ public class ZipUtilsTest {
 
     /** A name pattern used in testing. */
     private static final String ZIP_TEST = "ziptest-";
+
+    /** A temporary directory, created by JUnit for each test and deleted afterwards. */
+    @TempDir
+    private File myTmpDir;
 
     /** The set of test files. */
     private final Set<String> myFiles = new HashSet<>();
@@ -72,11 +74,9 @@ public class ZipUtilsTest {
      */
     @Test
     public void testZipFileFile() throws IOException {
-        final File zipFile = new File(TMP_DIR, ZIP_TEST + UUID.randomUUID().toString() + ZIP_EXT);
+        final File zipFile = new File(myTmpDir, ZIP_TEST + UUID.randomUUID().toString() + ZIP_EXT);
         final File dir = new File(RESOURCES_DIR, FOLDER_NAME);
         final ZipInputStream zipStream;
-
-        zipFile.deleteOnExit();
 
         ZipEntry zipEntry;
         ZipUtils.zip(dir, zipFile);
@@ -105,12 +105,10 @@ public class ZipUtilsTest {
      */
     @Test
     public void testZipFileFileFileArray() throws IOException {
-        final File zipFile = new File(TMP_DIR, ZIP_TEST + UUID.randomUUID().toString() + ZIP_EXT);
+        final File zipFile = new File(myTmpDir, ZIP_TEST + UUID.randomUUID().toString() + ZIP_EXT);
         final File dir = new File(RESOURCES_DIR, FOLDER_NAME);
         final File other = new File(RESOURCES_DIR, FILE_NAME);
         final ZipInputStream zipStream;
-
-        zipFile.deleteOnExit();
 
         ZipEntry zipEntry;
         ZipUtils.zip(dir, zipFile, other);
@@ -140,12 +138,10 @@ public class ZipUtilsTest {
      */
     @Test
     public void testZipFileFileFilenameFilterFileArray() throws IOException {
-        final File zipFile = new File(TMP_DIR, ZIP_TEST + UUID.randomUUID().toString() + ZIP_EXT);
+        final File zipFile = new File(myTmpDir, ZIP_TEST + UUID.randomUUID().toString() + ZIP_EXT);
         final File dir = new File(RESOURCES_DIR, FOLDER_NAME);
         final File other = new File(RESOURCES_DIR, FILE_NAME);
         final ZipInputStream zipStream;
-
-        zipFile.deleteOnExit();
 
         ZipEntry zipEntry;
         ZipUtils.zip(dir, zipFile, new FileExtFileFilter("txt"), other);

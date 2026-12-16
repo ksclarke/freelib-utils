@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.FilenameFilter;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * A test of <code>RegexFileFilter</code>.
@@ -26,16 +27,18 @@ public class RegexFileFilterTest {
     /** A constant for a dollar sign. */
     private static final String DOLLAR_SIGN = "$";
 
+    /** A temporary directory, created by JUnit for each test and deleted afterwards. */
+    @TempDir
+    private File myTmpDir;
+
     /**
      * Tests RegexFileFilter constructor.
      */
     @Test
     public void testConstructor() {
         try {
-            final File tmpFile = File.createTempFile(TOTES, EMPTY);
+            final File tmpFile = File.createTempFile(TOTES, EMPTY, myTmpDir);
             final FilenameFilter filter = new RegexFileFilter(CARROT + tmpFile.getName() + DOLLAR_SIGN);
-
-            tmpFile.deleteOnExit();
 
             if (!filter.accept(tmpFile.getParentFile(), tmpFile.getName())) {
                 fail(LOGGER.getMessage(MessageCodes.UTIL_047, tmpFile));
@@ -51,11 +54,9 @@ public class RegexFileFilterTest {
     @Test
     public void testCaseInsensitiveConstructor() {
         try {
-            final File file = File.createTempFile(TOTES, EMPTY);
+            final File file = File.createTempFile(TOTES, EMPTY, myTmpDir);
             final String pattern = CARROT + file.getName().toUpperCase() + DOLLAR_SIGN;
             final FilenameFilter filter = new RegexFileFilter(pattern, true);
-
-            file.deleteOnExit();
 
             if (!filter.accept(file.getParentFile(), file.getName())) {
                 fail("Failed to match supplied file name");

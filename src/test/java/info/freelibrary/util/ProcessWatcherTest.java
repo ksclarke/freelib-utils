@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Tests for {@link ProcessWatcher}.
@@ -30,30 +31,24 @@ public class ProcessWatcherTest {
      * Tests that constructing a {@link ProcessWatcher} does not start the process until {@link Thread#start()} is
      * called.
      *
-     * @throws IOException If creating temp files fails
+     * @param aTempDir A temporary directory, created by JUnit and deleted afterwards
+     * @throws IOException If creating the watcher fails
      * @throws InterruptedException If waiting for the watcher is interrupted
      */
     @Test
-    public void testProcessStartsOnlyOnStart() throws IOException, InterruptedException {
-        final Path tempDir = Files.createTempDirectory("freelib-pw-");
-        final Path markerFile = tempDir.resolve("started.txt");
+    public void testProcessStartsOnlyOnStart(@TempDir final Path aTempDir) throws IOException, InterruptedException {
+        final Path markerFile = aTempDir.resolve("started.txt");
+        final ProcessBuilder builder = new ProcessBuilder(SH, FLAG_C, "touch \"" + markerFile + "\"");
+        final ProcessWatcher watcher = new ProcessWatcher(builder);
+        final CountDownLatch latch = new CountDownLatch(1);
 
-        try {
-            final ProcessBuilder builder = new ProcessBuilder(SH, FLAG_C, "touch \"" + markerFile + "\"");
-            final ProcessWatcher watcher = new ProcessWatcher(builder);
-            final CountDownLatch latch = new CountDownLatch(1);
+        assertFalse(Files.exists(markerFile), "Process should not be started in constructor");
 
-            assertFalse(Files.exists(markerFile), "Process should not be started in constructor");
-
-            watcher.addListener(aProcess -> latch.countDown());
-            watcher.start();
-            assertTrue(latch.await(5, TimeUnit.SECONDS));
-            watcher.join(5000);
-            assertTrue(Files.exists(markerFile), "Process should have run after start()");
-        } finally {
-            Files.deleteIfExists(markerFile);
-            Files.deleteIfExists(tempDir);
-        }
+        watcher.addListener(aProcess -> latch.countDown());
+        watcher.start();
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
+        watcher.join(5000);
+        assertTrue(Files.exists(markerFile), "Process should have run after start()");
     }
 
     /**
@@ -100,7 +95,9 @@ public class ProcessWatcherTest {
     }
 
     /**
-     * Tests that interrupting {@link ProcessWatcher} restores the thread's interrupt status and terminates cleanly.
+     * Tests that interrupting {@link ProcessWatcher} restores the thread's interrupt status and terminates cleanly. The
+     * interrupt is sent without waiting for the process to start: an interrupt that arrives early leaves the flag set,
+     * so the watcher's {@code waitFor()} throws as soon as it is called and takes the same path.
      *
      * @throws IOException If creating the watcher fails
      * @throws InterruptedException If joining the watcher is interrupted
@@ -119,7 +116,6 @@ public class ProcessWatcherTest {
         };
 
         watcher.start();
-        Thread.sleep(150);
         watcher.interrupt();
         watcher.join(5000);
 

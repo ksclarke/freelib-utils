@@ -59,9 +59,10 @@ public final class PasswordUtils {
      * @param aText The password to be hashed
      * @return The Base64-encoded password hash
      * @deprecated Use {@link #hash(String, String)} with {@link #generateSalt()} so the salt can be stored alongside
-     *             the hash for verification.
+     *             the hash for verification. The random salt used here is discarded, so this method's result can never
+     *             be verified. It will be removed in a future major release.
      */
-    @Deprecated
+    @Deprecated(forRemoval = true)
     public static String encrypt(final String aText) {
         return hash(aText, generateSalt());
     }
@@ -73,9 +74,10 @@ public final class PasswordUtils {
      * @param aSalt The salt to use in the hash
      * @return The Base64-encoded password hash
      * @throws I18nRuntimeException If the PBKDF2 algorithm is unavailable
-     * @deprecated Use {@link #hash(String, String)} instead; passwords are hashed, not encrypted.
+     * @deprecated Use {@link #hash(String, String)} instead; passwords are hashed, not encrypted. It will be removed
+     *             in a future major release.
      */
-    @Deprecated
+    @Deprecated(forRemoval = true)
     public static String encrypt(final String aText, final String aSalt) {
         return hash(aText, aSalt);
     }
