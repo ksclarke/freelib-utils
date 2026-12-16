@@ -42,7 +42,7 @@ public final class StringUtils {
     private static final Pattern SINGLE_WHITESPACE = Pattern.compile("\\s");
 
     /** A precompiled pattern matching the platform end-of-line sequence. */
-    private static final Pattern EOL_PATTERN = Pattern.compile(Pattern.quote(EOL));
+    private static final Pattern EOL_PATTERN = Pattern.compile("\\R");
 
     /** A range delimiter constant. */
     private static final String RANGE_DELIMITER = "-";
@@ -57,6 +57,9 @@ public final class StringUtils {
     /**
      * Adds line numbers to any string. This is useful when I need to debug an XQuery outside the context of an IDE
      * (i.e., in debugging output).
+     *
+     * <p>Lines may end with any line terminator (\n, \r\n or \r); the numbered lines are joined with the platform's
+     * line separator.
      *
      * @param aMessage Text to which line numbers should be added
      * @return The supplied text with line numbers at the first of each line

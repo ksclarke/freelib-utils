@@ -14,11 +14,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Tests for {@link ProcessWatcher}.
+ * Tests for {@link ProcessWatcher}. The test subprocesses are POSIX shell commands, so the tests don't run on Windows;
+ * {@link ProcessWatcher} itself has no platform-specific code.
  */
+@DisabledOnOs(value = OS.WINDOWS, disabledReason = "Test subprocesses are POSIX shell commands")
 public class ProcessWatcherTest {
 
     /** The shell binary used for test subprocesses. */

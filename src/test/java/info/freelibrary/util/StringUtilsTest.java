@@ -97,7 +97,8 @@ public class StringUtilsTest {
     @Test
     public void testAddLineNumbersString() {
         final String original = "This is my content?\nYes!\n\nThis is my content?";
-        final String expected = "1 This is my content?\n2 Yes!\n3 \n4 This is my content?";
+        final String expected =
+                String.join(Constants.EOL, "1 This is my content?", "2 Yes!", "3 ", "4 This is my content?");
 
         assertEquals(expected, StringUtils.addLineNumbers(original));
     }
