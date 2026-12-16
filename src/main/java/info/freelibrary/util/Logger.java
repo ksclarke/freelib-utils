@@ -3,10 +3,13 @@ package info.freelibrary.util;
 import static info.freelibrary.util.Constants.COLON;
 import static info.freelibrary.util.Constants.SPACE;
 
-import info.freelibrary.util.warnings.PMD;
+import java.util.regex.Pattern;
+
 import org.slf4j.MDC;
 import org.slf4j.MDC.MDCCloseable;
 import org.slf4j.Marker;
+
+import info.freelibrary.util.warnings.PMD;
 
 /**
  * Creates a SLF4J logger that is backed by a {@link java.util.ResourceBundle}.
@@ -15,9 +18,14 @@ import org.slf4j.Marker;
 public class Logger extends I18nObject implements org.slf4j.Logger {
 
     /**
-     * An end of line regular expression pattern in string form.
+     * A precompiled end-of-line regular expression pattern (matching CRLF before CR or LF).
      */
-    private static final String EOL_RE = "(\\n|\\r|\\r\\n)";
+    private static final Pattern EOL_PATTERN = Pattern.compile("\\r\\n|\\r|\\n");
+
+    /**
+     * A stack walker used to determine the caller line number without allocating a full stack trace.
+     */
+    private static final StackWalker STACK_WALKER = StackWalker.getInstance();
 
     /**
      * A constant representing line number.
@@ -44,17 +52,15 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void debug(final Marker aMarker, final String aMessage) {
         if (isDebugEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
 
                 if (hasI18nKey(aMessage)) {
                     myLogger.debug(aMarker, updateMessage(getI18n(aMessage)));
                 } else {
                     myLogger.debug(aMarker, updateMessage(aMessage));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -63,9 +69,9 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void debug(final Marker aMarker, final String aMessage, final Object aDetail) {
         if (isDebugEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
 
                 if (hasI18nKey(aMessage)) {
                     final String message = updateMessage(aDetail.toString());
@@ -73,8 +79,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.debug(aMarker, updateMessage(aMessage), updateMessage(aDetail.toString()));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -83,11 +87,10 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void debug(final Marker aMarker, final String aMessage, final Object... aDetails) {
         if (isDebugEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
                 final Object[] details = new String[aDetails.length];
-
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
 
                 for (int index = 0; index < aDetails.length; index++) {
                     details[index] = updateMessage(aDetails[index].toString());
@@ -98,8 +101,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.debug(aMarker, updateMessage(aMessage), details);
                 }
-
-                clearMarker();
             }
         }
     }
@@ -108,12 +109,11 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void debug(final Marker aMarker, final String aMessage, final Object a1stDetail, final Object a2ndDetail) {
         if (isDebugEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
                 final String detail1 = a1stDetail.toString();
                 final String detail2 = a2ndDetail.toString();
-
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
 
                 if (hasI18nKey(aMessage)) {
                     myLogger.debug(aMarker, updateMessage(getI18n(aMessage)), updateMessage(detail1),
@@ -121,8 +121,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.debug(aMarker, updateMessage(aMessage), updateMessage(detail1), updateMessage(detail2));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -132,9 +130,9 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void debug(final Marker aMarker, final String aMessage, final Throwable aThrowable) {
         if (isDebugEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
 
                 if (hasI18nKey(aMessage)) {
                     if (aThrowable != null) {
@@ -147,8 +145,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.debug(aMarker, updateMessage(aMessage));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -234,17 +230,15 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void error(final Marker aMarker, final String aMessage) {
         if (isErrorEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
 
                 if (hasI18nKey(aMessage)) {
                     myLogger.error(aMarker, updateMessage(getI18n(aMessage)));
                 } else {
                     myLogger.error(aMarker, updateMessage(aMessage));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -253,19 +247,16 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void error(final Marker aMarker, final String aMessage, final Object aDetail) {
         if (isErrorEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
                 final String detail = aDetail.toString();
-
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
 
                 if (hasI18nKey(aMessage)) {
                     myLogger.error(aMarker, updateMessage(getI18n(aMessage)), updateMessage(detail));
                 } else {
                     myLogger.error(aMarker, updateMessage(aMessage), updateMessage(detail));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -274,11 +265,10 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void error(final Marker aMarker, final String aMessage, final Object... aDetails) {
         if (isErrorEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
                 final Object[] details = new String[aDetails.length];
-
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
 
                 for (int index = 0; index < details.length; index++) {
                     details[index] = updateMessage(aDetails[index].toString());
@@ -289,8 +279,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.error(aMarker, updateMessage(aMessage), details);
                 }
-
-                clearMarker();
             }
         }
     }
@@ -299,12 +287,11 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void error(final Marker aMarker, final String aMessage, final Object a1stDetail, final Object a2ndDetail) {
         if (isErrorEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
                 final String detail1 = a1stDetail.toString();
                 final String detail2 = a2ndDetail.toString();
-
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
 
                 if (hasI18nKey(aMessage)) {
                     myLogger.error(aMarker, updateMessage(getI18n(aMessage)), updateMessage(detail1),
@@ -312,8 +299,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.error(aMarker, updateMessage(aMessage), updateMessage(detail1), updateMessage(detail2));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -323,9 +308,9 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void error(final Marker aMarker, final String aMessage, final Throwable aThrowable) {
         if (isErrorEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
 
                 if (hasI18nKey(aMessage)) {
                     if (aThrowable != null) {
@@ -338,8 +323,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.error(aMarker, updateMessage(aMessage));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -502,25 +485,23 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
      */
     public String getMessage(final Marker aMarker, final String aMessage, final Object... aDetails) {
         final String[] details = new String[aDetails.length];
-        final String message;
 
-        addMarker(aMarker);
+        try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+             MDCCloseable markerCloseable = addMarker(aMarker)) {
+            for (int index = 0; index < details.length; index++) {
+                details[index] = updateMessage(aDetails[index].toString());
+            }
 
-        for (int index = 0; index < details.length; index++) {
-            details[index] = updateMessage(aDetails[index].toString());
+            if (hasI18nKey(aMessage)) {
+                return updateMessage(getI18n(aMessage, details));
+            }
+
+            if (details.length == 0) {
+                return updateMessage(aMessage);
+            }
+
+            return updateMessage(StringUtils.format(aMessage, details));
         }
-
-        if (hasI18nKey(aMessage)) {
-            message = updateMessage(getI18n(aMessage, details));
-        } else if (details.length == 0) {
-            message = updateMessage(aMessage);
-        } else {
-            message = updateMessage(StringUtils.format(aMessage, details));
-        }
-
-        clearMarker();
-
-        return message;
     }
 
     /**
@@ -553,17 +534,15 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void info(final Marker aMarker, final String aMessage) {
         if (isInfoEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
 
                 if (hasI18nKey(aMessage)) {
                     myLogger.info(aMarker, updateMessage(getI18n(aMessage)));
                 } else {
                     myLogger.info(aMarker, updateMessage(aMessage));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -572,19 +551,16 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void info(final Marker aMarker, final String aMessage, final Object aDetail) {
         if (isInfoEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
                 final String detail = aDetail.toString();
-
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
 
                 if (hasI18nKey(aMessage)) {
                     myLogger.info(aMarker, updateMessage(getI18n(aMessage)), updateMessage(detail));
                 } else {
                     myLogger.info(aMarker, updateMessage(aMessage), updateMessage(detail));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -593,11 +569,10 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void info(final Marker aMarker, final String aMessage, final Object... aDetails) {
         if (isInfoEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
                 final Object[] details = new String[aDetails.length];
-
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
 
                 for (int index = 0; index < details.length; index++) {
                     details[index] = updateMessage(aDetails[index].toString());
@@ -608,8 +583,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.info(aMarker, updateMessage(aMessage), details);
                 }
-
-                clearMarker();
             }
         }
     }
@@ -618,12 +591,11 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void info(final Marker aMarker, final String aMessage, final Object a1stDetail, final Object a2ndDetail) {
         if (isInfoEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
                 final String detail1 = a1stDetail.toString();
                 final String detail2 = a2ndDetail.toString();
-
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
 
                 if (hasI18nKey(aMessage)) {
                     myLogger.info(aMarker, updateMessage(getI18n(aMessage)), updateMessage(detail1),
@@ -631,8 +603,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.info(aMarker, updateMessage(aMessage), updateMessage(detail1), updateMessage(detail2));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -642,9 +612,9 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void info(final Marker aMarker, final String aMessage, final Throwable aThrowable) {
         if (isInfoEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
 
                 if (hasI18nKey(aMessage)) {
                     if (aThrowable != null) {
@@ -657,8 +627,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.info(aMarker, updateMessage(aMessage));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -794,17 +762,15 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void trace(final Marker aMarker, final String aMessage) {
         if (isTraceEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
 
                 if (hasI18nKey(aMessage)) {
                     myLogger.trace(aMarker, updateMessage(getI18n(aMessage)));
                 } else {
                     myLogger.trace(aMarker, updateMessage(aMessage));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -813,19 +779,16 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void trace(final Marker aMarker, final String aMessage, final Object aDetail) {
         if (isTraceEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
                 final String detail = aDetail.toString();
-
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
 
                 if (hasI18nKey(aMessage)) {
                     myLogger.trace(aMarker, updateMessage(getI18n(aMessage)), updateMessage(detail));
                 } else {
                     myLogger.trace(aMarker, updateMessage(aMessage), updateMessage(detail));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -834,11 +797,10 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void trace(final Marker aMarker, final String aMessage, final Object... aDetails) {
         if (isTraceEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
                 final Object[] details = new String[aDetails.length];
-
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
 
                 for (int index = 0; index < details.length; index++) {
                     details[index] = updateMessage(aDetails[index].toString());
@@ -849,8 +811,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.trace(aMarker, updateMessage(aMessage), details);
                 }
-
-                clearMarker();
             }
         }
     }
@@ -859,12 +819,11 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void trace(final Marker aMarker, final String aMessage, final Object a1stDetail, final Object a2ndDetail) {
         if (isTraceEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
                 final String detail1 = a1stDetail.toString();
                 final String detail2 = a2ndDetail.toString();
-
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
 
                 if (hasI18nKey(aMessage)) {
                     myLogger.trace(aMarker, updateMessage(getI18n(aMessage)), updateMessage(detail1),
@@ -872,8 +831,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.trace(aMarker, updateMessage(aMessage), updateMessage(detail1), updateMessage(detail2));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -883,9 +840,9 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void trace(final Marker aMarker, final String aMessage, final Throwable aThrowable) {
         if (isTraceEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
 
                 if (hasI18nKey(aMessage)) {
                     if (aThrowable != null) {
@@ -898,8 +855,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.trace(aMarker, updateMessage(aMessage));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -985,17 +940,15 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void warn(final Marker aMarker, final String aMessage) {
         if (isWarnEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
 
                 if (hasI18nKey(aMessage)) {
                     myLogger.warn(aMarker, updateMessage(getI18n(aMessage)));
                 } else {
                     myLogger.warn(aMarker, updateMessage(aMessage));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -1004,19 +957,16 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void warn(final Marker aMarker, final String aMessage, final Object aDetail) {
         if (isWarnEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
                 final String detail = aDetail.toString();
-
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
 
                 if (hasI18nKey(aMessage)) {
                     myLogger.warn(aMarker, updateMessage(getI18n(aMessage)), updateMessage(detail));
                 } else {
                     myLogger.warn(aMarker, updateMessage(aMessage), updateMessage(detail));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -1025,11 +975,10 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void warn(final Marker aMarker, final String aMessage, final Object... aDetails) {
         if (isWarnEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
                 final Object[] details = new String[aDetails.length];
-
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
 
                 for (int index = 0; index < details.length; index++) {
                     details[index] = updateMessage(aDetails[index].toString());
@@ -1040,8 +989,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.warn(aMarker, updateMessage(aMessage), details);
                 }
-
-                clearMarker();
             }
         }
     }
@@ -1050,12 +997,11 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void warn(final Marker aMarker, final String aMessage, final Object a1stDetail, final Object a2ndDetail) {
         if (isWarnEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
                 final String detail1 = a1stDetail.toString();
                 final String detail2 = a2ndDetail.toString();
-
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
 
                 if (hasI18nKey(aMessage)) {
                     myLogger.warn(aMarker, updateMessage(getI18n(aMessage)), updateMessage(detail1),
@@ -1063,8 +1009,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.warn(aMarker, updateMessage(aMessage), updateMessage(detail1), updateMessage(detail2));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -1074,9 +1018,9 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     public void warn(final Marker aMarker, final String aMessage, final Throwable aThrowable) {
         if (isWarnEnabled()) {
             try (@SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
-                 MDCCloseable closeable = setLineNumber()) {
-                // We can output different types of EOL based on marker
-                addMarker(aMarker);
+                 MDCCloseable closeable = setLineNumber();
+                 @SuppressWarnings(PMD.UNUSED_LOCAL_VARIABLE)
+                 MDCCloseable markerCloseable = addMarker(aMarker)) {
 
                 if (hasI18nKey(aMessage)) {
                     if (aThrowable != null) {
@@ -1089,8 +1033,6 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
                 } else {
                     myLogger.warn(aMarker, updateMessage(aMessage));
                 }
-
-                clearMarker();
             }
         }
     }
@@ -1173,35 +1115,34 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
     }
 
     /**
-     * Adds a marker that controls how the EOL is handled.
+     * Adds a marker that controls how the EOL is handled and returns an {@link MDCCloseable} to clear it
+     * automatically.
      *
      * @param aMarker A marker possibly containing the desired EOL handling
+     * @return An {@link MDCCloseable} handle that clears the marker from MDC, or {@code null} if none was set
      */
-    private void addMarker(final Marker aMarker) {
-        if (aMarker.contains(LoggerMarker.EOL_TO_SPACE)) {
-            MDC.put(LoggerMarker.EOL_TO_SPACE, Boolean.TRUE.toString());
-        } else if (aMarker.contains(LoggerMarker.EOL_TO_CRLF)) {
-            MDC.put(LoggerMarker.EOL_TO_CRLF, Boolean.TRUE.toString());
-        } else if (aMarker.contains(LoggerMarker.EOL_TO_CR)) {
-            MDC.put(LoggerMarker.EOL_TO_CR, Boolean.TRUE.toString());
-        } else if (aMarker.contains(LoggerMarker.EOL_TO_LF)) {
-            MDC.put(LoggerMarker.EOL_TO_LF, Boolean.TRUE.toString());
+    private MDCCloseable addMarker(final Marker aMarker) {
+        if (aMarker == null) {
+            return null;
         }
-    }
 
-    /**
-     * Clears the logger's marker.
-     */
-    private void clearMarker() {
-        if (MDC.get(LoggerMarker.EOL_TO_SPACE) != null) {
-            MDC.remove(LoggerMarker.EOL_TO_SPACE);
-        } else if (MDC.get(LoggerMarker.EOL_TO_CRLF) != null) {
-            MDC.remove(LoggerMarker.EOL_TO_CRLF);
-        } else if (MDC.get(LoggerMarker.EOL_TO_LF) != null) {
-            MDC.remove(LoggerMarker.EOL_TO_LF);
-        } else if (MDC.get(LoggerMarker.EOL_TO_CR) != null) {
-            MDC.remove(LoggerMarker.EOL_TO_CR);
+        if (aMarker.contains(LoggerMarker.EOL_TO_SPACE)) {
+            return MDC.putCloseable(LoggerMarker.EOL_TO_SPACE, Boolean.TRUE.toString());
         }
+
+        if (aMarker.contains(LoggerMarker.EOL_TO_CRLF)) {
+            return MDC.putCloseable(LoggerMarker.EOL_TO_CRLF, Boolean.TRUE.toString());
+        }
+
+        if (aMarker.contains(LoggerMarker.EOL_TO_CR)) {
+            return MDC.putCloseable(LoggerMarker.EOL_TO_CR, Boolean.TRUE.toString());
+        }
+
+        if (aMarker.contains(LoggerMarker.EOL_TO_LF)) {
+            return MDC.putCloseable(LoggerMarker.EOL_TO_LF, Boolean.TRUE.toString());
+        }
+
+        return null;
     }
 
     /**
@@ -1212,7 +1153,11 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
      */
     private MDCCloseable setLineNumber() {
         if (isDebugEnabled()) {
-            final int lineNum = Thread.currentThread().getStackTrace()[3].getLineNumber();
+            final int lineNum = STACK_WALKER.walk(frames -> frames
+                    .dropWhile(frame -> Logger.class.getName().equals(frame.getClassName()))
+                    .findFirst()
+                    .map(StackWalker.StackFrame::getLineNumber)
+                    .orElse(-1));
             return MDC.putCloseable(LINE_NUM, COLON + Integer.toString(lineNum));
         }
 
@@ -1226,20 +1171,24 @@ public class Logger extends I18nObject implements org.slf4j.Logger {
      * @return An updated message
      */
     private String updateMessage(final String aMessage) {
+        if (aMessage == null) {
+            return null;
+        }
+
         if (MDC.get(LoggerMarker.EOL_TO_SPACE) != null) {
-            return aMessage.replaceAll(EOL_RE, SPACE);
+            return EOL_PATTERN.matcher(aMessage).replaceAll(SPACE);
         }
 
         if (MDC.get(LoggerMarker.EOL_TO_CRLF) != null) {
-            return aMessage.replaceAll(EOL_RE, "\r\n");
+            return EOL_PATTERN.matcher(aMessage).replaceAll("\r\n");
         }
 
         if (MDC.get(LoggerMarker.EOL_TO_CR) != null) {
-            return aMessage.replaceAll(EOL_RE, "\r");
+            return EOL_PATTERN.matcher(aMessage).replaceAll("\r");
         }
 
         if (MDC.get(LoggerMarker.EOL_TO_LF) != null) {
-            return aMessage.replaceAll(EOL_RE, "\n");
+            return EOL_PATTERN.matcher(aMessage).replaceAll("\n");
         }
 
         return aMessage;

@@ -1,7 +1,7 @@
 
 package info.freelibrary.util;
 
-import java.util.Objects;
+import java.util.Arrays;
 
 import info.freelibrary.util.warnings.PMD;
 
@@ -34,6 +34,6 @@ public final class ArrayUtils {
             return true;
         }
 
-        return Objects.equals(aFirstArray, aSecondArray);
+        return Arrays.equals(aFirstArray, aSecondArray);
     }
 }

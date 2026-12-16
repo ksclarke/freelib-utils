@@ -3,6 +3,8 @@ package info.freelibrary.util;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 import java.util.ResourceBundle;
 
@@ -20,6 +22,9 @@ class PropertiesResourceBundle extends AbstractResourceBundle {
      */
     PropertiesResourceBundle(final InputStream aInStream) throws IOException {
         super(new Properties());
-        myProperties.load(aInStream);
+
+        try (InputStreamReader reader = new InputStreamReader(aInStream, StandardCharsets.UTF_8)) {
+            myProperties.load(reader);
+        }
     }
 }

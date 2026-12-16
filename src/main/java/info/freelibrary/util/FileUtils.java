@@ -13,12 +13,17 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.MalformedURLException;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLConnection;
 import java.nio.channels.FileChannel;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.PosixFilePermission;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
@@ -35,7 +40,7 @@ import java.util.Set;
 /**
  * Utilities for working with files.
  */
-@SuppressWarnings({PMD.CYCLOMATIC_COMPLEXITY, PMD.GOD_CLASS})
+@SuppressWarnings({ PMD.CYCLOMATIC_COMPLEXITY, PMD.GOD_CLASS, PMD.EXCESSIVE_IMPORTS, PMD.COUPLING_BETWEEN_OBJECTS })
 public final class FileUtils {
 
     /**
@@ -82,39 +87,39 @@ public final class FileUtils {
         int result = 0;
 
         if (aPermSet.contains(PosixFilePermission.OWNER_READ)) {
-            result = result | 400;
+            result = result | 0x100;
         }
 
         if (aPermSet.contains(PosixFilePermission.OWNER_WRITE)) {
-            result = result | 200;
+            result = result | 0x80;
         }
 
         if (aPermSet.contains(PosixFilePermission.OWNER_EXECUTE)) {
-            result = result | 100;
+            result = result | 0x40;
         }
 
         if (aPermSet.contains(PosixFilePermission.GROUP_READ)) {
-            result = result | 40;
+            result = result | 0x20;
         }
 
         if (aPermSet.contains(PosixFilePermission.GROUP_WRITE)) {
-            result = result | 20;
+            result = result | 0x10;
         }
 
         if (aPermSet.contains(PosixFilePermission.GROUP_EXECUTE)) {
-            result = result | 10;
+            result = result | 0x08;
         }
 
         if (aPermSet.contains(PosixFilePermission.OTHERS_READ)) {
-            result = result | 4;
+            result = result | 0x04;
         }
 
         if (aPermSet.contains(PosixFilePermission.OTHERS_WRITE)) {
-            result = result | 2;
+            result = result | 0x02;
         }
 
         if (aPermSet.contains(PosixFilePermission.OTHERS_EXECUTE)) {
-            result = result | 1;
+            result = result | 0x01;
         }
 
         return result;
@@ -130,39 +135,39 @@ public final class FileUtils {
     public static Set<PosixFilePermission> convertToPermissionsSet(final int aMode) {
         final Set<PosixFilePermission> result = EnumSet.noneOf(PosixFilePermission.class);
 
-        if (isSet(aMode, 400)) {
+        if (isSet(aMode, 0x100)) {
             result.add(PosixFilePermission.OWNER_READ);
         }
 
-        if (isSet(aMode, 200)) {
+        if (isSet(aMode, 0x80)) {
             result.add(PosixFilePermission.OWNER_WRITE);
         }
 
-        if (isSet(aMode, 100)) {
+        if (isSet(aMode, 0x40)) {
             result.add(PosixFilePermission.OWNER_EXECUTE);
         }
 
-        if (isSet(aMode, 40)) {
+        if (isSet(aMode, 0x20)) {
             result.add(PosixFilePermission.GROUP_READ);
         }
 
-        if (isSet(aMode, 20)) {
+        if (isSet(aMode, 0x10)) {
             result.add(PosixFilePermission.GROUP_WRITE);
         }
 
-        if (isSet(aMode, 10)) {
+        if (isSet(aMode, 0x08)) {
             result.add(PosixFilePermission.GROUP_EXECUTE);
         }
 
-        if (isSet(aMode, 4)) {
+        if (isSet(aMode, 0x04)) {
             result.add(PosixFilePermission.OTHERS_READ);
         }
 
-        if (isSet(aMode, 2)) {
+        if (isSet(aMode, 0x02)) {
             result.add(PosixFilePermission.OTHERS_WRITE);
         }
 
-        if (isSet(aMode, 1)) {
+        if (isSet(aMode, 0x01)) {
             result.add(PosixFilePermission.OTHERS_EXECUTE);
         }
 
@@ -170,55 +175,100 @@ public final class FileUtils {
     }
 
     /**
-     * Copies a file or directory from one place to another. This copies a file to a file or a directory to a directory.
-     * It does not copy a file to a directory.
+     * Copies a file or directory from one place to another without following symbolic links. This copies a file to a
+     * file or a directory to a directory. It does not copy a file to a directory.
      *
      * @param aFromFile A file or directory source
      * @param aToFile A file or directory destination
      * @throws IOException If there is an exception copying the files or directories
      */
-    @SuppressWarnings({PMD.CYCLOMATIC_COMPLEXITY})
     public static void copy(final File aFromFile, final File aToFile) throws IOException {
-        if (aFromFile.isDirectory() && aToFile.isFile() || aFromFile.isFile() && aToFile.isDirectory()) {
+        final Path source = aFromFile.toPath();
+        final Path target = aToFile.toPath();
+        final boolean srcIsDir = Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS);
+        final boolean dstIsDir = Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS);
+        final boolean srcIsFile = Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS);
+        final boolean dstIsFile = Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS);
+
+        if (srcIsDir && dstIsFile || srcIsFile && dstIsDir) {
             throw new IOException(LOGGER.getI18n(MessageCodes.UTIL_037, aFromFile, aToFile));
         }
 
-        if (aFromFile.isDirectory()) {
-            if (!aToFile.exists() && !aToFile.mkdirs()) {
-                throw new IOException(LOGGER.getI18n(MessageCodes.UTIL_035, aToFile.getAbsolutePath()));
-            }
+        if (srcIsDir) {
+            final Path normalizedTarget = target.toAbsolutePath().normalize();
 
-            for (final File file : aFromFile.listFiles()) {
-                copy(file, new File(aToFile, file.getName()));
-            }
-        } else {
+            Files.walkFileTree(source, new SimpleFileVisitor<>() {
+
+                @Override
+                public FileVisitResult preVisitDirectory(final Path aDir, final BasicFileAttributes aAttrs)
+                        throws IOException {
+                    if (aDir.toAbsolutePath().normalize().equals(normalizedTarget)) {
+                        return FileVisitResult.SKIP_SUBTREE;
+                    }
+
+                    Files.createDirectories(target.resolve(source.relativize(aDir)));
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFile(final Path aFile, final BasicFileAttributes aAttrs)
+                        throws IOException {
+                    if (!aAttrs.isSymbolicLink() && aAttrs.isRegularFile()) {
+                        copyFile(aFile.toFile(), target.resolve(source.relativize(aFile)).toFile());
+                    }
+
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        } else if (!Files.isSymbolicLink(source)) {
             copyFile(aFromFile, aToFile);
         }
     }
 
     /**
-     * Deletes a directory and all its children.
+     * Deletes a file or directory and all its children without following symbolic links.
      *
-     * @param aDir A directory to delete
+     * @param aDir A file or directory to delete
      * @return True if file was successfully deleted; else, false
      */
-    @SuppressWarnings({PMD.CYCLOMATIC_COMPLEXITY, PMD.COGNITIVE_COMPLEXITY, PMD.AVOID_DEEPLY_NESTED_IF_STMTS})
     public static boolean delete(final File aDir) {
-        if (aDir.exists() && aDir.listFiles() != null) {
-            for (final File file : aDir.listFiles()) {
-                if (file.isDirectory()) {
-                    if (!delete(file)) {
-                        LOGGER.error(MessageCodes.UTIL_012, file);
-                    }
-                } else if (file.exists() && !file.delete()) {
-                    LOGGER.error(MessageCodes.UTIL_012, file);
-                }
+        final Path rootPath = aDir.toPath();
+
+        if (!Files.exists(rootPath, LinkOption.NOFOLLOW_LINKS)) {
+            if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug(MessageCodes.UTIL_013, aDir);
             }
-        } else if (LOGGER.isDebugEnabled() && aDir.listFiles() == null) {
-            LOGGER.debug(MessageCodes.UTIL_013, aDir);
+
+            return false;
         }
 
-        return aDir.delete();
+        try {
+            Files.walkFileTree(rootPath, new SimpleFileVisitor<>() {
+
+                @Override
+                public FileVisitResult visitFile(final Path aFile, final BasicFileAttributes aAttrs)
+                        throws IOException {
+                    Files.delete(aFile);
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult postVisitDirectory(final Path aDirectory, final IOException aException)
+                        throws IOException {
+                    if (aException != null) {
+                        throw aException;
+                    }
+
+                    Files.delete(aDirectory);
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        } catch (final IOException details) {
+            LOGGER.error(MessageCodes.UTIL_012, aDir);
+            return false;
+        }
+
+        return !Files.exists(rootPath, LinkOption.NOFOLLOW_LINKS);
     }
 
     /**
@@ -232,20 +282,20 @@ public final class FileUtils {
     public static boolean dirIsUseable(final String aDirName, final String aPermString) {
         final File dir = new File(aDirName);
 
-        if (!dir.exists() && !dir.mkdirs()) {
+        if (!dir.exists() && !dir.mkdirs() || !dir.isDirectory()) {
             return false;
         }
 
-        if (READ.contains(aPermString)) {
-            return dir.canRead();
+        if (aPermString.contains(READ) && !dir.canRead()) {
+            return false;
         }
 
-        if (WRITE.contains(aPermString)) {
-            return dir.canWrite();
+        if (aPermString.contains(WRITE) && !dir.canWrite()) {
+            return false;
         }
 
-        if (EXECUTE.contains(aPermString)) {
-            return dir.canExecute();
+        if (aPermString.contains(EXECUTE) && !dir.canExecute()) {
+            return false;
         }
 
         return true;
@@ -375,34 +425,30 @@ public final class FileUtils {
     @SuppressWarnings({PMD.CYCLOMATIC_COMPLEXITY})
     public static File[] listFiles(final File aDir, final FilenameFilter aFilter, final boolean aDeepListing,
       final String... aIgnoreList) throws FileNotFoundException {
-        final List<File> fileList;
-        final String[] ignoreList;
-
         if (!aDir.exists()) {
             throw new FileNotFoundException(aDir.getAbsolutePath());
         }
 
         if (aDir.isFile()) {
-            if (aFilter.accept(aDir.getParentFile(), aDir.getName())) {
-                return new File[]{aDir};
-            }
-
-            return new File[0];
+            return aFilter.accept(aDir.getParentFile(), aDir.getName()) ? new File[]{aDir} : new File[0];
         }
 
         if (!aDeepListing) {
             return aDir.listFiles(aFilter);
         }
 
-        fileList = new ArrayList<>();
+        final File[] dirFiles = aDir.listFiles();
 
-        if (aIgnoreList == null) {
-            ignoreList = new String[0];
-        } else {
-            ignoreList = aIgnoreList;
+        if (dirFiles == null) {
+            return new File[0];
         }
 
-        for (final File file : aDir.listFiles()) {
+        final List<File> fileList = new ArrayList<>();
+        final String[] ignoreList = aIgnoreList == null ? new String[0] : aIgnoreList.clone();
+
+        Arrays.sort(ignoreList);
+
+        for (final File file : dirFiles) {
             final String fileName = file.getName();
 
             if (aFilter.accept(aDir, fileName)) {
@@ -411,14 +457,9 @@ public final class FileUtils {
             }
 
             if (file.isDirectory() && Arrays.binarySearch(ignoreList, fileName) < 0) {
-                final File[] files;
-
                 LOGGER.debug(MessageCodes.UTIL_011, file);
-
-                files = listFiles(file, aFilter, aDeepListing);
-                fileList.addAll(Arrays.asList(files));
+                fileList.addAll(Arrays.asList(listFiles(file, aFilter, aDeepListing, ignoreList)));
             }
-
         }
 
         return fileList.toArray(new File[0]);
@@ -487,7 +528,9 @@ public final class FileUtils {
     }
 
     /**
-     * Returns a Java <code>File</code> for the supplied file-based URL.
+     * Returns a Java <code>File</code> for the supplied file-based URL. Percent-encoded characters in the URL's path
+     * (e.g., <code>%20</code>) are decoded. A URL that can't be converted to a platform path (e.g., a relative
+     * <code>file:</code> URL) has its <code>file:</code> prefix removed and the remainder used as is.
      *
      * @param aURL A URL that has a file protocol
      * @return A Java <code>File</code> for the supplied URL
@@ -495,7 +538,11 @@ public final class FileUtils {
      */
     public static File toFile(final URL aURL) throws MalformedURLException {
         if (FILE_TYPE.equals(aURL.getProtocol())) {
-            return new File(aURL.toString().replace("file:", EMPTY));
+            try {
+                return Paths.get(aURL.toURI()).toFile();
+            } catch (final URISyntaxException | IllegalArgumentException details) {
+                return new File(aURL.toString().replace("file:", EMPTY));
+            }
         }
 
         throw new MalformedURLException(LOGGER.getI18n(MessageCodes.UTIL_036, aURL));

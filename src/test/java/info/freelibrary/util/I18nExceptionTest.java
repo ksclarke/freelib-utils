@@ -1,18 +1,19 @@
 
 package info.freelibrary.util;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.UUID;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import info.freelibrary.util.test.I18nExceptionWrapper;
 
@@ -51,10 +52,14 @@ public class I18nExceptionTest {
     /** A message pattern constant. */
     private static final String MESSAGE = "{}";
 
+    /** A temporary directory, created by JUnit for each test and deleted afterwards. */
+    @TempDir
+    private File myTmpDir;
+
     /**
      * Sets up the testing environment.
      */
-    @Before
+    @BeforeEach
     public void setUp() {
         Locale.setDefault(Locale.US);
     }
@@ -62,7 +67,7 @@ public class I18nExceptionTest {
     /**
      * Tears down the testing environment.
      */
-    @After
+    @AfterEach
     public void tearDown() {
         Locale.setDefault(LOCALE);
     }
@@ -104,9 +109,7 @@ public class I18nExceptionTest {
         assertEquals("1", new I18nExceptionWrapper(BUNDLE_NAME, VALUE_ONE, 1).getMessage());
 
         try {
-            final File file = File.createTempFile(UUID.randomUUID().toString(), TEXT_EXT);
-
-            file.deleteOnExit();
+            final File file = File.createTempFile(UUID.randomUUID().toString(), TEXT_EXT, myTmpDir);
             assertEquals(file.getAbsolutePath(), new I18nExceptionWrapper(BUNDLE_NAME, VALUE_ONE, file).getMessage());
         } catch (final IOException details) {
             fail(details.getMessage());
@@ -122,9 +125,7 @@ public class I18nExceptionTest {
         assertEquals("1 and 2", new I18nExceptionWrapper(BUNDLE_NAME, VALUE_TWO, 1, 2).getMessage());
 
         try {
-            final File file = File.createTempFile(UUID.randomUUID().toString(), TEXT_EXT);
-
-            file.deleteOnExit();
+            final File file = File.createTempFile(UUID.randomUUID().toString(), TEXT_EXT, myTmpDir);
 
             assertEquals(ONE_AND + file.getAbsolutePath(),
                     new I18nExceptionWrapper(BUNDLE_NAME, VALUE_TWO, ONE, file).getMessage());
@@ -133,9 +134,7 @@ public class I18nExceptionTest {
         }
 
         try {
-            final File file = File.createTempFile(UUID.randomUUID().toString(), TEXT_EXT);
-
-            file.deleteOnExit();
+            final File file = File.createTempFile(UUID.randomUUID().toString(), TEXT_EXT, myTmpDir);
 
             assertEquals(ONE_AND + file.getAbsolutePath(),
                     new I18nExceptionWrapper(BUNDLE_NAME, VALUE_TWO, ONE, file).getMessage());

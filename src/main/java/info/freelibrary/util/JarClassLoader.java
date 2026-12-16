@@ -6,19 +6,21 @@ import java.lang.reflect.InvocationTargetException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.util.List;
-
-import info.freelibrary.util.warnings.PMD;
+import java.util.Objects;
 
 /**
- * A {@link URLClassLoader} for Jar files.
+ * A parallel-capable {@link URLClassLoader} for Jar files using standard parent-first delegation.
  */
-@SuppressWarnings(PMD.CONSTRUCTOR_CALLS_OVERRIDABLE_METHOD)
-public class JarClassLoader extends URLClassLoader {
+public final class JarClassLoader extends URLClassLoader {
 
     /**
      * The logger used by the JarClassLoader.
      */
     private static final Logger LOGGER = LoggerFactory.getLogger(JarClassLoader.class, MessageCodes.BUNDLE);
+
+    static {
+        registerAsParallelCapable();
+    }
 
     /**
      * Constructor for a {@link ClassLoader} for Jar files.
@@ -35,9 +37,9 @@ public class JarClassLoader extends URLClassLoader {
     public JarClassLoader(final List<URL> aListOfURLs, final String aMainClassName)
             throws IOException, IllegalAccessException, InstantiationException, NoSuchMethodException,
             InvocationTargetException, ClassNotFoundException {
-        super(aListOfURLs.toArray(new URL[0]));
+        super(Objects.requireNonNull(aListOfURLs).toArray(new URL[0]));
 
-        loadClass(aMainClassName).getDeclaredConstructor().newInstance();
+        instantiateMainClass(aMainClassName);
     }
 
     /**
@@ -56,7 +58,7 @@ public class JarClassLoader extends URLClassLoader {
         super(JarUtils.getJarURLs());
 
         LOGGER.debug(MessageCodes.UTIL_001, aMainClassName);
-        loadClass(aMainClassName).getDeclaredConstructor().newInstance();
+        instantiateMainClass(aMainClassName);
     }
 
     /**
@@ -73,13 +75,13 @@ public class JarClassLoader extends URLClassLoader {
      */
     public JarClassLoader(final URL[] aURLs, final String aMainClassName) throws IOException, IllegalAccessException,
             InstantiationException, NoSuchMethodException, InvocationTargetException, ClassNotFoundException {
-        super(aURLs);
+        super(Objects.requireNonNull(aURLs));
 
-        loadClass(aMainClassName).getDeclaredConstructor().newInstance();
+        instantiateMainClass(aMainClassName);
     }
 
     /**
-     * Loads the {@link Class} for the supplied class name.
+     * Loads the {@link Class} for the supplied class name using parent-first delegation.
      *
      * @param aName A class name
      * @return The loaded class
@@ -87,18 +89,53 @@ public class JarClassLoader extends URLClassLoader {
      */
     @Override
     public Class<?> loadClass(final String aName) throws ClassNotFoundException {
-        Class<?> loadedClass = findLoadedClass(aName);
+        return loadClass(aName, false);
+    }
 
-        if (loadedClass == null) {
-            try {
-                loadedClass = findClass(aName);
-            } catch (final ClassNotFoundException details) {
-                LOGGER.trace("Class for {} not found... trying super class", aName, details);
-                loadedClass = super.loadClass(aName);
+    @Override
+    protected Class<?> loadClass(final String aName, final boolean aResolve) throws ClassNotFoundException {
+        synchronized (getClassLoadingLock(aName)) {
+            Class<?> loadedClass = findLoadedClass(aName);
+
+            if (loadedClass == null) {
+                loadedClass = super.loadClass(aName, false);
+            }
+
+            if (aResolve) {
+                resolveClass(loadedClass);
+            }
+
+            return loadedClass;
+        }
+    }
+
+    /**
+     * Loads and instantiates the main class, closing this class loader if instantiation fails.
+     *
+     * @param aMainClassName The main class name to load and instantiate
+     * @throws IllegalAccessException If there is a problem accessing the main class
+     * @throws InstantiationException If there is trouble instantiating the main class
+     * @throws NoSuchMethodException If the class does not have a no-arg constructor
+     * @throws InvocationTargetException If the main class' constructor throws an exception
+     * @throws ClassNotFoundException If the main class cannot be found
+     */
+    private void instantiateMainClass(final String aMainClassName) throws IllegalAccessException,
+            InstantiationException, NoSuchMethodException, InvocationTargetException, ClassNotFoundException {
+        boolean succeeded = false;
+
+        try {
+            Objects.requireNonNull(aMainClassName);
+            loadClass(aMainClassName, false).getDeclaredConstructor().newInstance();
+            succeeded = true;
+        } finally {
+            if (!succeeded) {
+                try {
+                    close();
+                } catch (final IOException details) {
+                    LOGGER.debug(details.getMessage() != null ? details.getMessage() : details.toString(), details);
+                }
             }
         }
-
-        return loadedClass;
     }
 
 }

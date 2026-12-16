@@ -2,11 +2,11 @@
 package info.freelibrary.util;
 
 import static info.freelibrary.util.Constants.EMPTY;
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -17,7 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.TreeMap;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests of the {@link StringUtils} class.
@@ -97,7 +97,8 @@ public class StringUtilsTest {
     @Test
     public void testAddLineNumbersString() {
         final String original = "This is my content?\nYes!\n\nThis is my content?";
-        final String expected = "1 This is my content?\n2 Yes!\n3 \n4 This is my content?";
+        final String expected =
+                String.join(Constants.EOL, "1 This is my content?", "2 Yes!", "3 ", "4 This is my content?");
 
         assertEquals(expected, StringUtils.addLineNumbers(original));
     }

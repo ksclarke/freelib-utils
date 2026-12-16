@@ -9,7 +9,7 @@ import java.net.URI;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
-import java.nio.file.Paths;
+import java.nio.file.Path;
 import java.util.Enumeration;
 import java.util.LinkedList;
 import java.util.List;
@@ -35,6 +35,11 @@ public final class JarUtils {
      * A constant for the protocol of a Jar file.
      */
     public static final String JAR_URL_PROTOCOL = "jar:file://";
+
+    /**
+     * The scheme prefix of a Jar URL.
+     */
+    private static final String JAR_PROTOCOL = "jar:";
 
     /**
      * The logger used by the Jar utilities.
@@ -98,25 +103,34 @@ public final class JarUtils {
      * @throws NoSuchFileException If the Jar file cannot be found at the supplied path
      */
     public static void extract(final JarFile aJarFile, final String aFilePath, final File aDestDir) throws IOException {
+        final Path destDir = aDestDir.toPath().toAbsolutePath().normalize();
+
         try (aJarFile) {
-            final Enumeration<JarEntry> entries = aJarFile.entries();
+            final JarEntry entry = aJarFile.getJarEntry(aFilePath);
 
-            while (entries.hasMoreElements()) {
-                final JarEntry entry = entries.nextElement();
-                final String entryName = entry.getName();
-                final File file = new File(aDestDir + File.separator + entryName);
+            if (entry == null) {
+                return;
+            }
 
-                if (entryName.equals(aFilePath)) {
-                    final File parent = file.getParentFile();
+            final String entryName = entry.getName();
+            final Path targetPath = destDir.resolve(entryName).normalize();
 
-                    if (!parent.exists() && !parent.mkdirs()) {
-                        throw new IOException(LOGGER.getI18n(MessageCodes.UTIL_038, file));
-                    }
+            if (!targetPath.startsWith(destDir) || targetPath.equals(destDir)) {
+                throw new IOException("Jar entry is outside of the target directory: " + entryName);
+            }
 
-                    try (InputStream inputStream = aJarFile.getInputStream(entry);
-                            OutputStream outputStream = Files.newOutputStream(Paths.get(file.getAbsolutePath()))) {
-                        IOUtils.copyStream(inputStream, outputStream);
-                    }
+            if (entry.isDirectory()) {
+                Files.createDirectories(targetPath);
+            } else {
+                final Path parent = targetPath.getParent();
+
+                if (parent != null) {
+                    Files.createDirectories(parent);
+                }
+
+                try (InputStream inputStream = aJarFile.getInputStream(entry);
+                        OutputStream outputStream = Files.newOutputStream(targetPath)) {
+                    IOUtils.copyStream(inputStream, outputStream);
                 }
             }
         } // Close JarFile when done with it
@@ -135,7 +149,8 @@ public final class JarUtils {
     public static void extract(final String aJarFilePath, final String aFilePath, final File aDestDir)
             throws IOException {
         if (aJarFilePath.startsWith(JAR_URL_PROTOCOL)) {
-            extract(URI.create(aJarFilePath + JAR_URL_DELIMITER + aFilePath).toURL(), aDestDir);
+            // The rest is a system file path, which isn't a valid URL path on all platforms (e.g., Windows)
+            extract(new File(aJarFilePath.substring(JAR_URL_PROTOCOL.length())), aFilePath, aDestDir);
         } else {
             extract(new File(aJarFilePath), aFilePath, aDestDir);
         }
@@ -159,8 +174,24 @@ public final class JarUtils {
             throw new MalformedUrlException(LOGGER.getMessage(MessageCodes.UTIL_072, aJarURL));
         }
 
-        jarFile = new File(jarURLParts[0].substring(aJarURL.getProtocol().length() + 4)); // Remove protocol
+        jarFile = toJarFile(jarURLParts[0], aJarURL);
         extract(jarFile, jarURLParts[1], aDestDir);
+    }
+
+    /**
+     * Gets the Jar file from the file URL part of a Jar URL (the part before the {@link #JAR_URL_DELIMITER}).
+     *
+     * @param aFileURL The file URL part of a Jar URL
+     * @param aJarURL The full Jar URL
+     * @return The Jar file
+     */
+    private static File toJarFile(final String aFileURL, final URL aJarURL) {
+        try {
+            return Path.of(URI.create(aFileURL)).toFile();
+        } catch (final IllegalArgumentException details) {
+            // Not a URI that maps to a platform path (e.g., it has unencoded spaces), so just remove the protocol
+            return new File(aFileURL.substring(aJarURL.getProtocol().length() + 4));
+        }
     }
 
     /**
@@ -176,7 +207,8 @@ public final class JarUtils {
         for (final JarFile jarFile : ClasspathUtils.getJarFiles()) {
             try (jarFile) {
                 final Manifest manifest = jarFile.getManifest();
-                final URL jarURL = URI.create(JAR_URL_PROTOCOL + jarFile.getName() + JAR_URL_DELIMITER).toURL();
+                final URL jarURL = URI.create(JAR_PROTOCOL + Path.of(jarFile.getName()).toUri() + JAR_URL_DELIMITER)
+                        .toURL();
 
                 urlList.add(jarURL);
 

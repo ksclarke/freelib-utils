@@ -1,18 +1,13 @@
 
 package info.freelibrary.util;
 
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.Reader;
 import java.io.Writer;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
+import java.nio.file.Files;
 import java.util.jar.JarFile;
 
 import javax.imageio.stream.ImageInputStream;
@@ -20,8 +15,6 @@ import javax.imageio.stream.ImageOutputStream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import info.freelibrary.util.warnings.PMD;
 
 /**
  * Utilities for working with IO streams.
@@ -153,19 +146,8 @@ public final class IOUtils {
      * @param aOutStream An output stream to which to write
      * @throws IOException If there is a problem reading or writing
      */
-    @SuppressWarnings({ PMD.AVOID_FILE_STREAM })
     public static void copyStream(final File aFile, final OutputStream aOutStream) throws IOException {
-        try (FileInputStream input = new FileInputStream(aFile); FileChannel channel = input.getChannel()) {
-            final byte[] buffer = new byte[256 * 1024];
-            final ByteBuffer byteBuffer = ByteBuffer.wrap(buffer);
-
-            int length;
-
-            while ((length = channel.read(byteBuffer)) != -1) {
-                aOutStream.write(buffer, 0, length);
-                byteBuffer.clear();
-            }
-        }
+        Files.copy(aFile.toPath(), aOutStream);
     }
 
     /**
@@ -177,43 +159,21 @@ public final class IOUtils {
      * @throws IOException If there is trouble reading or writing
      */
     public static void copyStream(final InputStream aInStream, final OutputStream aOutStream) throws IOException {
-        final BufferedOutputStream outStream = new BufferedOutputStream(aOutStream);
-        final BufferedInputStream inStream = new BufferedInputStream(aInStream);
-        final ByteArrayOutputStream byteStream = new ByteArrayOutputStream();
-        final byte[] buffer = new byte[1024];
-
-        int bytesRead;
-
-        while ((bytesRead = inStream.read(buffer)) != -1) {
-            byteStream.write(buffer, 0, bytesRead);
-        }
-
-        outStream.write(byteStream.toByteArray());
-        outStream.flush();
+        aInStream.transferTo(aOutStream);
+        aOutStream.flush();
     }
 
     /**
-     * Reads an InputStream into a byte array.
+     * Reads an InputStream into a byte array and closes the stream.
      *
      * @param aInputStream The input stream from which to read
      * @return The array of bytes
      * @throws IOException If there is trouble reading from the input stream
      */
     public static byte[] readBytes(final InputStream aInputStream) throws IOException {
-        final ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        final byte[] buffer = new byte[4096];
-        int read = 0;
-
-        while (read != -1) {
-            read = aInputStream.read(buffer);
-
-            if (read > 0) {
-                baos.write(buffer, 0, read);
-            }
+        try (InputStream stream = aInputStream) {
+            return stream.readAllBytes();
         }
-
-        closeQuietly(aInputStream);
-        return baos.toByteArray();
     }
 
 }

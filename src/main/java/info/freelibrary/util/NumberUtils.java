@@ -1831,7 +1831,7 @@ public final class NumberUtils {
     private static void validateArray(final Object aArray) {
         Objects.requireNonNull(aArray, "array");
 
-        if (Array.getLength(aArray) != 0) {
+        if (Array.getLength(aArray) == 0) {
             throw new IllegalArgumentException(LOGGER.getMessage(MessageCodes.UTIL_077));
         }
     }

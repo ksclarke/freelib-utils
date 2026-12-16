@@ -1,16 +1,20 @@
 
 package info.freelibrary.util;
 
-import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
-import java.nio.file.Paths;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Locale;
+import java.util.Set;
+import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
 import info.freelibrary.util.warnings.PMD;
@@ -19,6 +23,16 @@ import info.freelibrary.util.warnings.PMD;
  * Utility class to load a native library that lives in the current classpath.
  */
 public final class NativeLibraryLoader {
+
+    /**
+     * POSIX owner-only read/write/execute permissions for extracted native libraries.
+     */
+    private static final String OWNER_ONLY_PERMS = "rwx------";
+
+    /**
+     * Prefix for temporary extracted native library files.
+     */
+    private static final String TEMP_LIB_PREFIX = "freelib-native-";
 
     /**
      * A constant prefix for libraries.
@@ -57,42 +71,60 @@ public final class NativeLibraryLoader {
      *
      * @return The architecture of the machine running the JVM
      */
-    @SuppressWarnings({ PMD.CYCLOMATIC_COMPLEXITY, PMD.COGNITIVE_COMPLEXITY, PMD.AVOID_DEEPLY_NESTED_IF_STMTS })
     public static Architecture getArchitecture() {
+        final String osName = System.getProperty(OS_NAME, Constants.EMPTY).toLowerCase(Locale.ROOT);
+
         if (Architecture.UNKNOWN == myArchitecture) {
-            final Processor processor = getProcessor();
+            myArchitecture = detectArchitecture(osName, System.getProperty(OS_ARCH, Constants.EMPTY));
+        }
 
-            if (Processor.UNKNOWN != processor) {
-                final String name = System.getProperty(OS_NAME).toLowerCase(Locale.US);
+        LOGGER.debug(MessageCodes.UTIL_023, myArchitecture, osName);
+        return myArchitecture;
+    }
 
-                if (name.indexOf("nix") >= 0 || name.indexOf("nux") >= 0) {
-                    if (Processor.INTEL_32 == processor) {
-                        myArchitecture = Architecture.LINUX_32;
-                    } else if (Processor.INTEL_64 == processor) {
-                        myArchitecture = Architecture.LINUX_64;
-                    } else if (Processor.ARM == processor) {
-                        myArchitecture = Architecture.LINUX_ARM;
-                    }
-                } else if (name.indexOf("win") >= 0) {
-                    if (Processor.INTEL_32 == processor) {
-                        myArchitecture = Architecture.WINDOWS_32;
-                    } else if (Processor.INTEL_64 == processor) {
-                        myArchitecture = Architecture.WINDOWS_64;
-                    }
-                } else if (name.indexOf("mac") >= 0) {
-                    if (Processor.INTEL_32 == processor) {
-                        myArchitecture = Architecture.OSX_32;
-                    } else if (Processor.INTEL_64 == processor) {
-                        myArchitecture = Architecture.OSX_64;
-                    } else if (Processor.PPC == processor) {
-                        myArchitecture = Architecture.OSX_PPC;
-                    }
+    /**
+     * Detects the {@link Architecture} from the supplied OS name and OS architecture strings.
+     *
+     * @param aOsName The OS name (e.g., from {@code os.name})
+     * @param aOsArch The OS architecture (e.g., from {@code os.arch})
+     * @return The detected architecture
+     */
+    @SuppressWarnings({ PMD.CYCLOMATIC_COMPLEXITY, PMD.COGNITIVE_COMPLEXITY, PMD.AVOID_DEEPLY_NESTED_IF_STMTS })
+    static Architecture detectArchitecture(final String aOsName, final String aOsArch) {
+        final Processor processor = getProcessor(aOsArch);
+        Architecture architecture = Architecture.UNKNOWN;
+
+        if (Processor.UNKNOWN != processor && aOsName != null) {
+            final String name = aOsName.toLowerCase(Locale.ROOT);
+
+            if (name.contains("nix") || name.contains("nux")) {
+                if (Processor.INTEL_32 == processor) {
+                    architecture = Architecture.LINUX_32;
+                } else if (Processor.INTEL_64 == processor) {
+                    architecture = Architecture.LINUX_64;
+                } else if (Processor.ARM == processor) {
+                    architecture = Architecture.LINUX_ARM;
+                }
+            } else if (name.contains("win")) {
+                if (Processor.INTEL_32 == processor) {
+                    architecture = Architecture.WINDOWS_32;
+                } else if (Processor.INTEL_64 == processor) {
+                    architecture = Architecture.WINDOWS_64;
+                }
+            } else if (name.contains("mac")) {
+                if (Processor.INTEL_32 == processor) {
+                    architecture = Architecture.OSX_32;
+                } else if (Processor.INTEL_64 == processor) {
+                    architecture = Architecture.OSX_64;
+                } else if (Processor.ARM == processor) {
+                    architecture = Architecture.OSX_ARM;
+                } else if (Processor.PPC == processor) {
+                    architecture = Architecture.OSX_PPC;
                 }
             }
         }
 
-        LOGGER.debug(MessageCodes.UTIL_023, myArchitecture, System.getProperty(OS_NAME).toLowerCase(Locale.US));
-        return myArchitecture;
+        return architecture;
     }
 
     /**
@@ -102,33 +134,34 @@ public final class NativeLibraryLoader {
      * @return The library name for the current platform
      */
     public static String getPlatformLibraryName(final String aLibraryName) {
-        String libName = null;
+        return getPlatformLibraryName(aLibraryName, getArchitecture());
+    }
 
-        switch (getArchitecture()) {
-            case LINUX_32:
-            case LINUX_64:
-            case LINUX_ARM:
-                libName = LIB_PREFIX + aLibraryName + ".so";
-                break;
-            case WINDOWS_32:
-            case WINDOWS_64:
-                libName = aLibraryName + ".dll";
-                break;
-            case OSX_32:
-            case OSX_64:
-                libName = LIB_PREFIX + aLibraryName + ".dylib";
-                break;
-            default:
-                LOGGER.warn("Unexpected architecture value: {}", getArchitecture());
-                break;
-        }
+    /**
+     * Gets the library name for the supplied architecture.
+     *
+     * @param aLibraryName The platform-independent library name
+     * @param aArchitecture The target platform architecture
+     * @return The library name for the supplied architecture, or {@code null} if unknown
+     */
+    @SuppressWarnings(PMD.CYCLOMATIC_COMPLEXITY)
+    static String getPlatformLibraryName(final String aLibraryName, final Architecture aArchitecture) {
+        final String libName = switch (aArchitecture) {
+            case LINUX_32, LINUX_64, LINUX_ARM -> LIB_PREFIX + aLibraryName + ".so";
+            case WINDOWS_32, WINDOWS_64 -> aLibraryName + ".dll";
+            case OSX_32, OSX_64, OSX_ARM, OSX_PPC -> LIB_PREFIX + aLibraryName + ".dylib";
+            default -> {
+                LOGGER.warn("Unexpected architecture value: {}", aArchitecture);
+                yield null;
+            }
+        };
 
         LOGGER.debug(MessageCodes.UTIL_025, libName);
         return libName;
     }
 
     /**
-     * Loads a native library from the classpath.
+     * Loads a native library from the classpath by extracting it to a private temporary file.
      *
      * @param aNativeLibrary A native library to load from the classpath
      * @throws IOException If there is trouble reading from the Jar file or file system
@@ -136,58 +169,137 @@ public final class NativeLibraryLoader {
      */
     public static void load(final String aNativeLibrary) throws IOException {
         final String libFileName = getPlatformLibraryName(aNativeLibrary);
-        final File tmpDir = new File(System.getProperty("java.io.tmpdir"));
-        final File libFile = new File(tmpDir, libFileName);
 
-        // Check to see whether it already exists before we go creating it again?
-        if (!libFile.exists() || libFile.length() == 0) {
-            final URL url = ClasspathUtils.findFirst(libFileName);
-
-            if (url == null) {
-                throw new FileNotFoundException(LOGGER.getMessage(MessageCodes.UTIL_002, aNativeLibrary));
-            }
-
-            try (JarFile jarFile = new JarFile(url.getFile());
-                    InputStream inStream = jarFile.getInputStream(jarFile.getJarEntry(libFileName));
-                    OutputStream outStream = Files.newOutputStream(Paths.get(libFile.getAbsolutePath()))) {
-                IOUtils.copyStream(inStream, new BufferedOutputStream(outStream));
-            }
+        if (libFileName == null) {
+            throw new IOException("Unsupported platform architecture: " + getArchitecture());
         }
 
-        if (!libFile.exists() || libFile.length() <= 0) {
-            throw new IOException(LOGGER.getI18n(MessageCodes.UTIL_039, libFile));
+        final URL url = ClasspathUtils.findFirst(libFileName);
+
+        if (url == null) {
+            throw new FileNotFoundException(LOGGER.getMessage(MessageCodes.UTIL_002, aNativeLibrary));
         }
 
-        System.load(libFile.getAbsolutePath());
+        final Path libPath = extractToPrivateTempFile(url, libFileName);
+
+        System.load(libPath.toAbsolutePath().toString());
     }
 
     /**
-     * Gets the system processor type.
+     * Extracts a native library to a newly created private temporary file and verifies it is non-empty.
      *
-     * @return A system processor type
+     * @param aUrl The URL pointing to the Jar file or library file
+     * @param aLibFileName The platform library file name
+     * @return The path to the extracted temporary file
+     * @throws IOException If extracting or validating the file fails
      */
-    private static Processor getProcessor() {
-        Processor processor = Processor.UNKNOWN;
-        int bits;
+    private static Path extractToPrivateTempFile(final URL aUrl, final String aLibFileName) throws IOException {
+        final Path libPath = createPrivateTempFile(aLibFileName);
 
-        // Note that this is actually the architecture of the installed JVM.
-        final String arch = System.getProperty(OS_ARCH).toLowerCase(Locale.US);
-
-        if (arch.indexOf("arm") >= 0) {
-            processor = Processor.ARM;
-        } else if (arch.indexOf("ppc") >= 0) {
-            processor = Processor.PPC;
-        } else if (arch.indexOf("86") >= 0 || arch.indexOf("amd") >= 0) {
-            bits = 32;
-
-            if (arch.indexOf("64") >= 0) {
-                bits = 64;
-            }
-
-            processor = 32 == bits ? Processor.INTEL_32 : Processor.INTEL_64;
+        try {
+            extractLibrary(aUrl, aLibFileName, libPath);
+        } catch (final IOException details) {
+            Files.deleteIfExists(libPath);
+            throw details;
         }
 
-        LOGGER.debug(MessageCodes.UTIL_024, processor, System.getProperty(OS_ARCH).toLowerCase(Locale.US));
+        if (!Files.exists(libPath) || Files.size(libPath) <= 0) {
+            Files.deleteIfExists(libPath);
+            throw new IOException(LOGGER.getI18n(MessageCodes.UTIL_039, libPath));
+        }
+
+        return libPath;
+    }
+
+    /**
+     * Creates a private temporary file with owner-only permissions on POSIX file systems.
+     *
+     * @param aLibFileName The platform library file name used as a suffix
+     * @return The path to the newly created temporary file
+     * @throws IOException If the temporary file cannot be created
+     */
+    static Path createPrivateTempFile(final String aLibFileName) throws IOException {
+        final String suffix = Constants.DASH + aLibFileName;
+        Path tempFile;
+
+        try {
+            final Set<PosixFilePermission> perms = PosixFilePermissions.fromString(OWNER_ONLY_PERMS);
+            tempFile = Files.createTempFile(TEMP_LIB_PREFIX, suffix, PosixFilePermissions.asFileAttribute(perms));
+        } catch (final UnsupportedOperationException details) {
+            tempFile = Files.createTempFile(TEMP_LIB_PREFIX, suffix);
+            final File file = tempFile.toFile();
+            file.setReadable(true, true);
+            file.setWritable(true, true);
+            file.setExecutable(true, true);
+        }
+
+        tempFile.toFile().deleteOnExit();
+        return tempFile;
+    }
+
+    /**
+     * Extracts a native library from a Jar or classpath file URL to the target path.
+     *
+     * @param aUrl The URL pointing to the Jar file or library file
+     * @param aLibFileName The library entry name inside the Jar file
+     * @param aTargetPath The destination path to write the extracted library
+     * @throws FileNotFoundException If the library entry cannot be found in the Jar file
+     * @throws IOException If reading or writing the library fails
+     */
+    private static void extractLibrary(final URL aUrl, final String aLibFileName, final Path aTargetPath)
+            throws IOException {
+        final File sourceFile;
+
+        try {
+            sourceFile = new File(aUrl.toURI());
+        } catch (final URISyntaxException details) {
+            throw new IOException(details);
+        }
+
+        if (sourceFile.getName().endsWith(".jar")) {
+            try (JarFile jarFile = new JarFile(sourceFile)) {
+                final JarEntry entry = jarFile.getJarEntry(aLibFileName);
+
+                if (entry == null) {
+                    throw new FileNotFoundException(LOGGER.getMessage(MessageCodes.UTIL_002, aLibFileName));
+                }
+
+                try (InputStream inStream = jarFile.getInputStream(entry);
+                        OutputStream outStream = Files.newOutputStream(aTargetPath)) {
+                    IOUtils.copyStream(inStream, outStream);
+                }
+            }
+        } else {
+            try (InputStream inStream = Files.newInputStream(sourceFile.toPath());
+                    OutputStream outStream = Files.newOutputStream(aTargetPath)) {
+                IOUtils.copyStream(inStream, outStream);
+            }
+        }
+    }
+
+    /**
+     * Gets the system processor type from the supplied OS architecture string.
+     *
+     * @param aOsArch The OS architecture string
+     * @return A system processor type
+     */
+    private static Processor getProcessor(final String aOsArch) {
+        Processor processor = Processor.UNKNOWN;
+
+        if (aOsArch != null) {
+            final String arch = aOsArch.toLowerCase(Locale.ROOT);
+
+            if (arch.contains("arm") || arch.contains("aarch64")) {
+                processor = Processor.ARM;
+            } else if (arch.contains("ppc")) {
+                processor = Processor.PPC;
+            } else if (arch.contains("86") || arch.contains("amd")) {
+                processor = arch.contains("64") ? Processor.INTEL_64 : Processor.INTEL_32;
+            }
+
+            LOGGER.debug(MessageCodes.UTIL_024, processor, arch);
+        }
+
         return processor;
     }
 
@@ -210,6 +322,9 @@ public final class NativeLibraryLoader {
 
         /** A 64 bit OSX architecture. */
         OSX_64,
+
+        /** An OSX ARM (Apple Silicon) architecture. */
+        OSX_ARM,
 
         /** An OSX PPC architecture. */
         OSX_PPC,

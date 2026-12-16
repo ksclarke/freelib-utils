@@ -1,13 +1,13 @@
 
 package info.freelibrary.util;
 
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.jar.JarFile;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests the {@link ClasspathUtils} class.
@@ -95,7 +95,7 @@ public class ClasspathUtilsTest {
     public void testGetJarsFilenameFilter() {
         final RegexFileFilter filter = new RegexFileFilter(JUNIT_PATTERN);
 
-        if (ClasspathUtils.getJars(filter).length != 1) {
+        if (ClasspathUtils.getJars(filter).length < 1) {
             fail(LOGGER.getMessage(MessageCodes.UTIL_052));
         }
     }

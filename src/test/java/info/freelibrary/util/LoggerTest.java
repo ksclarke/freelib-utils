@@ -1,25 +1,29 @@
 package info.freelibrary.util;
 
 import static info.freelibrary.util.Constants.EMPTY;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
-
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.LoggerContext;
-import ch.qos.logback.classic.encoder.PatternLayoutEncoder;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.OutputStreamAppender;
-import org.junit.Before;
-import org.junit.Test;
-import org.slf4j.Marker;
-import org.slf4j.MarkerFactory;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
+import org.slf4j.Marker;
+import org.slf4j.MarkerFactory;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.LoggerContext;
+import ch.qos.logback.classic.encoder.PatternLayoutEncoder;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.OutputStreamAppender;
 
 /**
  * Tests FreeLibrary Logger facade.
@@ -51,7 +55,7 @@ public class LoggerTest {
      *
      * @throws Exception If there is trouble setting up a test.
      */
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         final ch.qos.logback.classic.Logger logger =
           (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(UUID.randomUUID().toString());
@@ -2098,6 +2102,40 @@ public class LoggerTest {
 
         ((ch.qos.logback.classic.Logger) myLogger.getLoggerImpl()).setLevel(Level.INFO);
         assertFalse(myLogger.isDebugEnabled(marker));
+    }
+
+    /**
+     * Tests that CRLF line endings are replaced with a single space (not two spaces) when using
+     * {@link LoggerMarker#EOL_TO_SPACE}.
+     */
+    @Test
+    public void testEolToSpaceWithCrLf() {
+        final Marker marker = MarkerFactory.getMarker(LoggerMarker.EOL_TO_SPACE);
+
+        assertEquals("line1 line2", myLogger.getMessage(marker, "line1\r\nline2"));
+    }
+
+    /**
+     * Tests that MDC marker state is cleared even if formatting a log argument throws an exception.
+     */
+    @Test
+    public void testMarkerClearedFromMdcOnException() {
+        final Marker marker = MarkerFactory.getMarker(LoggerMarker.EOL_TO_SPACE);
+        final Object failingDetail = new Object() {
+
+            @Override
+            public String toString() {
+                throw new IllegalStateException("boom");
+            }
+        };
+
+        try {
+            myLogger.debug(marker, TestConstants.MESSAGE, failingDetail);
+            fail("Expected IllegalStateException");
+        } catch (final IllegalStateException expected) {
+            assertNull(MDC.get(LoggerMarker.EOL_TO_SPACE), "MDC EOL marker must be cleared on exception");
+            assertNull(MDC.get("line"), "MDC line number must be cleared on exception");
+        }
     }
 
     /**

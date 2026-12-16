@@ -1,10 +1,11 @@
 
 package info.freelibrary.util;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 /**
  * Tests of UnsupportedOperationI18nException.
@@ -20,9 +21,11 @@ public class UnsupportedOperationI18nExceptionTest {
     /**
      * Tests UnsupportedOperationI18nException's default constructor.
      */
-    @Test(expected = UnsupportedOperationI18nException.class)
-    public final void testI18nUnsupportedOperationException() throws UnsupportedOperationI18nException {
-        throw new UnsupportedOperationI18nException();
+    @Test
+    public final void testI18nUnsupportedOperationException() {
+        assertThrows(UnsupportedOperationI18nException.class, () -> {
+            throw new UnsupportedOperationI18nException();
+        });
     }
 
     /**

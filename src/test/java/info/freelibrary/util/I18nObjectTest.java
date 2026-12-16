@@ -1,19 +1,20 @@
 package info.freelibrary.util;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
-
-import info.freelibrary.util.test.I18nObjectWrapper;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.MissingResourceException;
 import java.util.UUID;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import info.freelibrary.util.test.I18nObjectWrapper;
 
 /**
  * Tests of I18nObject.
@@ -56,7 +57,7 @@ public class I18nObjectTest {
     /**
      * Sets up the testing environment.
      */
-    @Before
+    @BeforeEach
     public void beforeTests() {
         Locale.setDefault(Locale.US);
     }
@@ -64,7 +65,7 @@ public class I18nObjectTest {
     /**
      * Cleans up the testing environment.
      */
-    @After
+    @AfterEach
     public void afterTests() {
         Locale.setDefault(LOCALE);
     }

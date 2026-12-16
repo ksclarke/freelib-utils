@@ -1,9 +1,6 @@
 # Target really should be in ~/.gitignore, but adding here for the convenience of others
 target/
 
-# By product of using PMD in Eclipse
-.eclipse-pmd
-
 # We ignore this work produce used to support dynamic versioning
 .flattened-pom.xml
 
@@ -20,3 +17,4 @@ src/main/generated
 
 # JetBrains config
 *.iml
+.idea/
