@@ -180,8 +180,11 @@ public class NativeLibraryLoaderTest {
             assertTrue(Files.exists(second));
             assertNotEquals(first, second);
 
-            final Set<PosixFilePermission> perms = Files.getPosixFilePermissions(first);
-            assertEquals(PosixFilePermissions.fromString("rwx------"), perms);
+            // Owner-only permissions can only be checked on file systems that support POSIX attributes
+            if (first.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+                final Set<PosixFilePermission> perms = Files.getPosixFilePermissions(first);
+                assertEquals(PosixFilePermissions.fromString("rwx------"), perms);
+            }
         } finally {
             Files.deleteIfExists(first);
             Files.deleteIfExists(second);
