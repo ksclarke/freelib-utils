@@ -8,11 +8,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -30,6 +33,28 @@ public class ProcessWatcherTest {
 
     /** The shell command flag. */
     private static final String FLAG_C = "-c";
+
+    /** The message of the exception thrown by a failing listener. */
+    private static final String LISTENER_FAILURE = "listener failure";
+
+    /** Captures the warnings {@link ProcessWatcher} logs. */
+    private LogCapture myLogs;
+
+    /**
+     * Starts capturing what {@link ProcessWatcher} logs.
+     */
+    @BeforeEach
+    public void setUp() {
+        myLogs = new LogCapture(ProcessWatcher.class);
+    }
+
+    /**
+     * Stops capturing what {@link ProcessWatcher} logs.
+     */
+    @AfterEach
+    public void tearDown() {
+        myLogs.close();
+    }
 
     /**
      * Tests that constructing a {@link ProcessWatcher} does not start the process until {@link Thread#start()} is
@@ -88,7 +113,7 @@ public class ProcessWatcherTest {
         final AtomicBoolean secondCalled = new AtomicBoolean(false);
 
         watcher.addListener(aProcess -> {
-            throw new IllegalStateException("listener failure");
+            throw new IllegalStateException(LISTENER_FAILURE);
         });
         watcher.addListener(aProcess -> secondCalled.set(true));
 
@@ -96,6 +121,7 @@ public class ProcessWatcherTest {
         watcher.join(5000);
 
         assertTrue(secondCalled.get(), "Second listener should still be notified");
+        assertEquals(List.of(LISTENER_FAILURE), myLogs.getMessages());
     }
 
     /**
@@ -125,6 +151,7 @@ public class ProcessWatcherTest {
 
         assertFalse(watcher.isAlive(), "Watcher thread should exit after interrupt");
         assertTrue(wasInterrupted.get(), "Interrupt flag should be restored on InterruptedException");
+        assertEquals(List.of(InterruptedException.class.getName()), myLogs.getMessages());
     }
 
 }

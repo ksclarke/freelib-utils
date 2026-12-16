@@ -5,10 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import ch.qos.logback.classic.Level;
+
 /**
- * Tests of {@link Env}.
+ * Tests of {@link Env}. The expected warnings are captured and checked instead of being written to the build output.
  */
 public class EnvTest {
 
@@ -23,6 +29,25 @@ public class EnvTest {
 
     /** An error message used when a required environment variable is missing. */
     private static final String MISSING_MESSAGE = "Missing required env var";
+
+    /** Captures the warnings {@link Env} logs. */
+    private LogCapture myLogs;
+
+    /**
+     * Starts capturing what {@link Env} logs.
+     */
+    @BeforeEach
+    public void setUp() {
+        myLogs = new LogCapture(Env.class);
+    }
+
+    /**
+     * Stops capturing what {@link Env} logs.
+     */
+    @AfterEach
+    public void tearDown() {
+        myLogs.close();
+    }
 
     /**
      * Tests {@link Env#get(String, String)} returns the fallback when the variable is missing.
@@ -53,6 +78,7 @@ public class EnvTest {
 
         if (System.getenv(PATH_VAR) != null) {
             assertEquals(99, Env.get(PATH_VAR, 99));
+            assertWarned();
         }
     }
 
@@ -65,6 +91,7 @@ public class EnvTest {
 
         if (System.getenv(PATH_VAR) != null) {
             assertEquals(7.25f, Env.get(PATH_VAR, 7.25f));
+            assertWarned();
         }
     }
 
@@ -89,4 +116,10 @@ public class EnvTest {
         }
     }
 
+    /**
+     * Checks that {@link Env} logged a single warning about a value that didn't match the expected type.
+     */
+    private void assertWarned() {
+        assertEquals(List.of(Level.WARN), myLogs.getLevels());
+    }
 }

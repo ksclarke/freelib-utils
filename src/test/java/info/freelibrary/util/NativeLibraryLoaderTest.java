@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.AfterEach;
@@ -251,11 +252,14 @@ public class NativeLibraryLoaderTest {
     }
 
     /**
-     * Tests that an unknown architecture has no library file name.
+     * Tests that an unknown architecture has no library file name, and that a warning is logged.
      */
     @Test
     public void testGetPlatformLibraryNameUnknown() {
-        assertNull(NativeLibraryLoader.getPlatformLibraryName("unknown", Architecture.UNKNOWN));
+        try (LogCapture logs = new LogCapture(NativeLibraryLoader.class)) {
+            assertNull(NativeLibraryLoader.getPlatformLibraryName("unknown", Architecture.UNKNOWN));
+            assertEquals(List.of("Unexpected architecture value: UNKNOWN"), logs.getMessages());
+        }
     }
 
     /**
