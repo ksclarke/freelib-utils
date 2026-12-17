@@ -10,6 +10,9 @@ public final class PMD {
     /** Cf. https://docs.pmd-code.org/latest/pmd_rules_java_bestpractices.html#abstractclasswithoutabstractmethod */
     public static final String ABSTRACT_CLASS_WITHOUT_ABSTRACT_METHOD = "PMD.AbstractClassWithoutAbstractMethod";
 
+    /** Cf. https://docs.pmd-code.org/latest/pmd_rules_java_bestpractices.html#arrayisstoreddirectly */
+    public static final String ARRAY_IS_STORED_DIRECTLY = "PMD.ArrayIsStoredDirectly";
+
     /** Cf. https://docs.pmd-code.org/latest/pmd_rules_java_design.html#avoidcatchinggenericexception */
     public static final String AVOID_CATCHING_GENERIC_EXCEPTION = "PMD.AvoidCatchingGenericException";
 

@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.RandomAccess;
 
 import info.freelibrary.util.warnings.Eclipse;
+import info.freelibrary.util.warnings.PMD;
 
 /**
  * A utility class for working with bytes.
@@ -45,7 +46,9 @@ public final class ByteUtils {
     }
 
     /**
-     * Returns a byte array as a list of bytes.
+     * Returns a byte array as a list of bytes. The list holds a copy of the array, so later changes to the array don't
+     * show up in the list. The list's size is fixed, but its bytes can be changed with {@link List#set(int, Object)},
+     * and its {@link List#subList(int, int) subList} is a view: a change made in one shows up in the other.
      *
      * @param aByteArray An array of bytes
      * @return A list of bytes
@@ -78,7 +81,8 @@ public final class ByteUtils {
      * @param aByteArray An array of bytes
      * @param aStart A start position
      * @param aEnd A end position
-     * @throws IndexOutOfBoundsException If the start or end are out of range of the array
+     * @throws IndexOutOfBoundsException If the start or end are out of range of the array, or if the end precedes the
+     *         start
      */
     public static void reverse(final byte[] aByteArray, final int aStart, final int aEnd) {
         Objects.requireNonNull(aByteArray);
@@ -98,8 +102,8 @@ public final class ByteUtils {
      * @param aStart A start index
      * @param aEnd An end index
      * @param aSize A size
-     * @throws IndexOutOfBoundsException If the supplied index falls outside of the valid element bounds
-     * @throws IllegalArgumentException If the supplied end index precedes the supplied start index
+     * @throws IndexOutOfBoundsException If either index falls outside of the valid element bounds, or if the supplied
+     *         end index precedes the supplied start index
      */
     private static void checkElementIndexes(final int aStart, final int aEnd, final int aSize) {
         if (aStart < 0 || aStart >= aSize) {
@@ -111,18 +115,19 @@ public final class ByteUtils {
         }
 
         if (aStart > aEnd) {
-            throw new IllegalArgumentException(LOGGER.getMessage(MessageCodes.UTIL_069, aStart, aEnd));
+            throw new IndexOutOfBoundsException(LOGGER.getMessage(MessageCodes.UTIL_069, aStart, aEnd));
         }
     }
 
     /**
-     * Check range position indices.
+     * Check range position indices. Every failure is an {@link IndexOutOfBoundsException}, as
+     * {@link List#subList(int, int)} requires.
      *
      * @param aStart A start position
      * @param aEnd An end position
      * @param aSize A size
-     * @throws IndexOutOfBoundsException If the supplied index falls outside of the start or end positions
-     * @throws IllegalArgumentException If the supplied end position precedes the supplied start position
+     * @throws IndexOutOfBoundsException If either position falls outside of the range, or if the supplied end position
+     *         precedes the supplied start position
      */
     private static void checkPositionIndexes(final int aStart, final int aEnd, final int aSize) {
         if (aStart < 0 || aStart > aSize) {
@@ -134,7 +139,7 @@ public final class ByteUtils {
         }
 
         if (aStart > aEnd) {
-            throw new IllegalArgumentException(LOGGER.getMessage(MessageCodes.UTIL_069, aStart, aEnd));
+            throw new IndexOutOfBoundsException(LOGGER.getMessage(MessageCodes.UTIL_069, aStart, aEnd));
         }
     }
 
@@ -204,25 +209,27 @@ public final class ByteUtils {
         final int myStart;
 
         /**
-         * Creates a new ByteArrayAsList from the supplied byte array.
+         * Creates a new ByteArrayAsList from a copy of the supplied byte array.
          *
-         * @param aByteArray A byte array to wrap with a list
+         * @param aByteArray A byte array to copy and wrap with a list
          */
         ByteArrayAsList(final byte[] aByteArray) {
-            this(aByteArray, 0, aByteArray.length);
+            this(aByteArray.clone(), 0, aByteArray.length);
         }
 
         /**
-         * Creates a new ByteArrayAsList from the supplied byte array and start/end positions.
+         * Creates a new ByteArrayAsList over the supplied byte array and start/end positions. The array isn't copied,
+         * so the new list is a view of it; this is how {@link #subList(int, int)} shares its parent list's bytes.
          *
          * @param aByteArray A byte array to wrap with a list
          * @param aStart A start index position
          * @param aEnd A end index position
          */
+        @SuppressWarnings(PMD.ARRAY_IS_STORED_DIRECTLY)
         ByteArrayAsList(final byte[] aByteArray, final int aStart, final int aEnd) {
             super();
 
-            myArray = aByteArray.clone();
+            myArray = aByteArray;
             myStart = aStart;
             myEnd = aEnd;
         }

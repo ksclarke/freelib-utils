@@ -75,6 +75,18 @@ public class ByteUtilsTest {
     }
 
     /**
+     * Tests that ByteUtils.reverse(byte[], int, int) rejects an end that precedes the start, and leaves the array
+     * as is.
+     */
+    @Test
+    public void testReverseStartGreaterThanEnd() {
+        final byte[] array = { 1, 2, 3 };
+
+        assertThrows(IndexOutOfBoundsException.class, () -> ByteUtils.reverse(array, 2, 0));
+        assertArrayEquals(new byte[] { 1, 2, 3 }, array);
+    }
+
+    /**
      * Tests ByteUtils.reverse(byte[]) on empty and single-element arrays.
      */
     @Test
@@ -114,13 +126,14 @@ public class ByteUtilsTest {
     }
 
     /**
-     * Tests ByteUtils.asList(byte[]).subList(int, int) with start greater than end.
+     * Tests ByteUtils.asList(byte[]).subList(int, int) with start greater than end, which
+     * {@link List#subList(int, int)} says is an {@link IndexOutOfBoundsException}.
      */
     @Test
     public void testSubListStartGreaterThanEnd() {
         final List<Byte> list = ByteUtils.asList(myArrayOfBytes);
 
-        assertThrows(IllegalArgumentException.class, () -> list.subList(3, 1));
+        assertThrows(IndexOutOfBoundsException.class, () -> list.subList(3, 1));
     }
 
     /**
@@ -167,6 +180,27 @@ public class ByteUtilsTest {
     }
 
     /**
+     * Tests that a sublist is a view of its list: a change made through either one shows up in the other, including
+     * through a sublist of a sublist.
+     */
+    @Test
+    public void testSubListIsView() {
+        final List<Byte> list = ByteUtils.asList(new byte[] { 1, 2, 3, 4, 5 });
+        final List<Byte> subList = list.subList(1, 4);
+        final List<Byte> subSubList = subList.subList(1, 2);
+
+        subList.set(0, (byte) 20);
+        assertEquals(List.of((byte) 1, (byte) 20, (byte) 3, (byte) 4, (byte) 5), list);
+
+        list.set(3, (byte) 40);
+        assertEquals(List.of((byte) 20, (byte) 3, (byte) 40), subList);
+
+        subSubList.set(0, (byte) 30);
+        assertEquals(List.of((byte) 1, (byte) 20, (byte) 30, (byte) 40, (byte) 5), list);
+        assertEquals(List.of((byte) 20, (byte) 30, (byte) 40), subList);
+    }
+
+    /**
      * Tests getting and setting list values, including out-of-range indexes and null values.
      */
     @Test
@@ -182,14 +216,18 @@ public class ByteUtilsTest {
     }
 
     /**
-     * Tests that the list is a copy, so changing it doesn't change the original array.
+     * Tests that the list is a copy, so the list and the original array can be changed independently.
      */
     @Test
     public void testListCopiesArray() {
         final byte[] array = { 1, 2, 3 };
+        final List<Byte> list = ByteUtils.asList(array);
 
-        ByteUtils.asList(array).set(0, (byte) 7);
+        list.set(0, (byte) 7);
         assertEquals((byte) 1, array[0]);
+
+        array[1] = 9;
+        assertEquals((byte) 2, list.get(1));
     }
 
     /**

@@ -23,6 +23,8 @@ public interface ThrowingConsumer<T, E extends Exception> extends Consumer<T> {
     default void accept(final T aType) {
         try {
             acceptThrows(aType);
+        } catch (final RuntimeException | Error details) {
+            throw details;
         } catch (final Exception details) {
             throw new I18nRuntimeException(details);
         }

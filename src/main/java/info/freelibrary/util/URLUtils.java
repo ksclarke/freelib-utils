@@ -6,12 +6,10 @@ import static info.freelibrary.util.Constants.PLUS;
 import java.io.File;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
-import java.net.URI;
 import java.net.URL;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.text.CharacterIterator;
-import java.text.StringCharacterIterator;
+import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Scanner;
@@ -38,6 +36,23 @@ public final class URLUtils {
      * The OS name from its system property.
      */
     private static final String OS = System.getProperty("os.name");
+
+    /**
+     * The host name that refers to the local machine.
+     */
+    private static final String LOCALHOST = "localhost";
+
+    /**
+     * The digits used in percent-encoding.
+     */
+    private static final String HEX_DIGITS = "0123456789ABCDEF";
+
+    /**
+     * The ASCII characters that {@link #encode(String, boolean)} leaves as they are: the unreserved characters, and the
+     * delimiters that are allowed in a URI path, except for '@'.
+     */
+    private static final String UNENCODED =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~!$&'()*+,;=:";
 
     /**
      * An encoded percent constant.
@@ -103,60 +118,39 @@ public final class URLUtils {
     }
 
     /**
-     * Percent-encodes supplied string after decoding it once first.
+     * Percent-encodes supplied string after decoding it once first. Letters, digits, and the characters
+     * <code>-._~!$&amp;'()*+,;=:</code> are left as they are; slashes are too if <code>aIgnoreSlashFlag</code> is
+     * true. Every other character (including spaces, other delimiters, and non-ASCII characters) is percent-encoded
+     * as UTF-8, after the string is normalized to Unicode Normalization Form C.
      *
      * @param aString The string to encode
-     * @param aIgnoreSlashFlag Whether slashes should be encoded or not
+     * @param aIgnoreSlashFlag Whether slashes should be left unencoded
      * @return The percent-encoded string
      */
-    @SuppressWarnings(PMD.CYCLOMATIC_COMPLEXITY)
     public static String encode(final String aString, final boolean aIgnoreSlashFlag) {
-        final CharacterIterator iterator = new StringCharacterIterator(decode(aString));
-        final StringBuilder builder = new StringBuilder();
+        final String decoded = Normalizer.normalize(decode(aString), Normalizer.Form.NFC);
+        final StringBuilder builder = new StringBuilder(decoded.length());
 
-        for (char c = iterator.first(); c != CharacterIterator.DONE; c = iterator.next()) {
-            switch (c) {
-                case '%':
-                    builder.append(PERCENT);
-                    break;
-                case '/':
-                    if (aIgnoreSlashFlag) {
-                        builder.append(c);
-                    } else {
-                        builder.append("%2F");
-                    }
-                    break;
-                case '?':
-                    builder.append("%3F");
-                    break;
-                case '#':
-                    builder.append("%23");
-                    break;
-                case '[':
-                    builder.append("%5B");
-                    break;
-                case ']':
-                    builder.append("%5D");
-                    break;
-                case '@':
-                    builder.append("%40");
-                    break;
-                default:
-                    builder.append(c);
-                    break;
+        decoded.codePoints().forEach(codePoint -> {
+            if (codePoint < 128 && UNENCODED.indexOf(codePoint) != -1 || aIgnoreSlashFlag && codePoint == '/') {
+                builder.append((char) codePoint);
+            } else {
+                for (final byte octet : Character.toString(codePoint).getBytes(StandardCharsets.UTF_8)) {
+                    builder.append('%').append(HEX_DIGITS.charAt(octet >> 4 & 0xF))
+                            .append(HEX_DIGITS.charAt(octet & 0xF));
+                }
             }
-        }
+        });
 
-        // Must percent-encode any characters outside the US-ASCII set
-        return URI.create(builder.toString()).toASCIIString();
+        return builder.toString();
     }
 
     /**
-     * Takes a URL and converts it to a File. The attempts to deal with Windows UNC format specific problems,
-     * specifically files located on network shares and different drives. If the URL.getAuthority() returns null or is
-     * empty, then only the url's path property is used to construct the file. Otherwise, the authority is prefixed
-     * before the path. It is assumed that url.getProtocol returns "file". Authority is the drive or network share the
-     * file is located on. Such as "C:", "E:", "\\fooServer"
+     * Takes a URL and converts it to a File. This attempts to deal with Windows UNC format specific problems,
+     * specifically files located on network shares and different drives. If the URL has no host, or its host is
+     * <code>localhost</code>, only the URL's path is used to construct the file. Otherwise, the host is prefixed
+     * before the path, as in a UNC path: <code>file://server/share/file</code> becomes <code>//server/share/file</code>
+     * (<code>\\server\share\file</code> on Windows). Platforms without UNC paths reduce the leading slashes to one.
      *
      * @param aURL a URL object that uses protocol "file"
      * @return A File that corresponds to the URL's location
@@ -184,23 +178,19 @@ public final class URLUtils {
             throw new UnsupportedEncodingI18nException(details, MessageCodes.UTIL_029);
         }
 
+        final String authority = aURL.getAuthority();
         final String path3;
 
-        if (OS.toUpperCase(Locale.US).contains("WINDOWS") && string.startsWith(STANDARD_PREFIX)) {
+        if (authority != null && !authority.isEmpty() && string.startsWith(STANDARD_PREFIX)) {
+            path3 = getHostPath(string);
+        } else if (OS.toUpperCase(Locale.US).contains("WINDOWS") && string.startsWith(STANDARD_PREFIX)) {
             path3 = string.substring(STANDARD_PREFIX.length() - 2);
         } else if (string.startsWith(STANDARD_PREFIX)) {
             path3 = string.substring(STANDARD_PREFIX.length());
         } else if (string.startsWith(SIMPLE_PREFIX)) {
             path3 = string.substring(SIMPLE_PREFIX.length() - 1);
-        } else {
-            final String auth = aURL.getAuthority();
-            final String path2 = aURL.getPath().replace("%20", " ");
-
-            if (auth != null && !"".equals(auth)) {
-                path3 = "//" + auth + path2;
-            } else {
-                path3 = path2;
-            }
+        } else { // A relative path, which can't have a host
+            path3 = aURL.getPath().replace("%20", " ");
         }
 
         return new File(path3);
@@ -217,5 +207,22 @@ public final class URLUtils {
         try (Scanner scanner = new Scanner(aURL.openStream(), StandardCharsets.UTF_8.name())) {
             return scanner.useDelimiter("\\A").next();
         }
+    }
+
+    /**
+     * Gets the path of a decoded file URL that has a host (e.g., <code>file://server/share/file</code>). A network
+     * share's host stays in the path, as in a UNC path (<code>//server/share/file</code>); <code>localhost</code> is
+     * the same as no host at all.
+     *
+     * @param aDecodedURL A decoded file URL that starts with <code>file://</code> and a host
+     * @return The path for the URL's file
+     */
+    private static String getHostPath(final String aDecodedURL) {
+        final int pathStart = aDecodedURL.indexOf('/', STANDARD_PREFIX.length());
+        final int hostEnd = pathStart == -1 ? aDecodedURL.length() : pathStart;
+        final String host = aDecodedURL.substring(STANDARD_PREFIX.length(), hostEnd);
+        final String path = aDecodedURL.substring(hostEnd);
+
+        return LOCALHOST.equalsIgnoreCase(host) ? path : "//" + host + path;
     }
 }

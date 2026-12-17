@@ -13,6 +13,8 @@ import java.math.BigInteger;
 import java.math.RoundingMode;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests for {@link NumberUtils}.
@@ -185,6 +187,19 @@ public class NumberUtilsTest {
         assertEquals(1000.0f, NumberUtils.createNumber(EXPONENT));
         assertEquals(-0.5f, NumberUtils.createNumber("-.5"));
         assertInstanceOf(BigDecimal.class, NumberUtils.createNumber("1.0E400"));
+    }
+
+    /**
+     * Tests that {@link NumberUtils#createNumber(String)} and {@link NumberUtils#createBigInteger(String)} reject a
+     * second sign, whether right after the first one or after a hex or octal prefix.
+     *
+     * @param aNumber A number with a misplaced sign
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "--1", "-+1", "+-1", "++1", "0x-1F", "-0x-1F", "#-1F", "0-7" })
+    public void testCreateNumberRejectsSecondSign(final String aNumber) {
+        assertThrows(NumberFormatException.class, () -> NumberUtils.createNumber(aNumber));
+        assertThrows(NumberFormatException.class, () -> NumberUtils.createBigInteger(aNumber));
     }
 
     /**

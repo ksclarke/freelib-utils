@@ -26,13 +26,22 @@ public class URLUtilsTest {
     /** A single-encoded path traversal sequence. */
     private static final String ENCODED_TRAVERSAL = "%2e%2e%2f";
 
+    /** A string with a space in it. */
+    private static final String HELLO_WORLD = "hello world";
+
+    /** The percent-encoded form of {@link #HELLO_WORLD}. */
+    private static final String HELLO_WORLD_ENCODED = "hello%20world";
+
+    /** The percent-encoded form of "café". */
+    private static final String CAFE_ENCODED = "caf%C3%A9";
+
     /**
      * Tests single-pass decoding of percent-encoded strings.
      */
     @Test
     public void testDecodeSinglePass() {
         assertEquals("../", URLUtils.decode(ENCODED_TRAVERSAL));
-        assertEquals("hello world", URLUtils.decode("hello%20world"));
+        assertEquals(HELLO_WORLD, URLUtils.decode(HELLO_WORLD_ENCODED));
     }
 
     /**
@@ -68,8 +77,24 @@ public class URLUtilsTest {
     @Test
     public void testEncode() {
         assertEquals("abc%2Fdef%3Fg%23h%5Bi%5D%40j", URLUtils.encode("abc/def?g#h[i]@j", false));
-        assertEquals("caf%C3%A9", URLUtils.encode("caf\u00e9", true));
+        assertEquals(CAFE_ENCODED, URLUtils.encode("caf\u00e9", true));
         assertEquals("100%25", URLUtils.encode("100%", true));
+    }
+
+    /**
+     * Tests that {@link URLUtils#encode(String, boolean)} percent-encodes spaces and the other characters that a URI
+     * can't contain, and leaves the characters that a URI path allows as they are.
+     */
+    @Test
+    public void testEncodeCharactersNotAllowedInURI() {
+        assertEquals(HELLO_WORLD_ENCODED, URLUtils.encode(HELLO_WORLD, true));
+        assertEquals("a%22b%3Cc%3Ed%5Ce%5Ef%60g%7Bh%7Ci%7Dj", URLUtils.encode("a\"b<c>d\\e^f`g{h|i}j", true));
+        assertEquals("%09%7F", URLUtils.encode("\t\u007f", true));
+        final String allowed = "x!$&'()*,;=:-._~y";
+
+        assertEquals(allowed, URLUtils.encode(allowed, true));
+        assertEquals("%F0%9F%98%80", URLUtils.encode("\uD83D\uDE00", true));
+        assertEquals(CAFE_ENCODED, URLUtils.encode("cafe\u0301", true));
     }
 
     /**
@@ -99,6 +124,19 @@ public class URLUtilsTest {
         assertEquals(file, URLUtils.toFile(file.toURI().toURL()));
         // The file:///path form
         assertEquals(file, URLUtils.toFile(file.toPath().toUri().toURL()));
+        // The file://localhost/path form
+        assertEquals(file, URLUtils.toFile(URI.create("file://localhost" + file.toURI().getRawPath()).toURL()));
+    }
+
+    /**
+     * Tests that {@link URLUtils#toFile(URL)} keeps a URL's host, as in a UNC path (e.g., a Windows network share).
+     *
+     * @throws MalformedURLException If a test URL is malformed
+     */
+    @Test
+    public void testToFileWithHost() throws MalformedURLException {
+        assertEquals(new File("//server/share/a b"), URLUtils.toFile(URI.create("file://server/share/a%20b").toURL()));
+        assertEquals(new File("//server"), URLUtils.toFile(URI.create("file://server").toURL()));
     }
 
     /**

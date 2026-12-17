@@ -1,9 +1,11 @@
 package info.freelibrary.util;
 
+import static info.freelibrary.util.Constants.DASH;
 import static info.freelibrary.util.Constants.DASH_CHAR;
 import static info.freelibrary.util.Constants.DOT_CHAR;
 import static info.freelibrary.util.Constants.HASH;
 import static info.freelibrary.util.Constants.PERIOD;
+import static info.freelibrary.util.Constants.PLUS;
 import static info.freelibrary.util.Constants.PLUS_CHAR;
 import static info.freelibrary.util.Constants.SINGLE_INSTANCE;
 import static info.freelibrary.util.Constants.ZERO_CHAR;
@@ -131,7 +133,8 @@ public final class NumberUtils {
     }
 
     /**
-     * Converts a {@link String} to a {@link BigInteger}; handles hex (0x or #) and octal (0) notations.
+     * Converts a {@link String} to a {@link BigInteger}; handles hex (0x or #) and octal (0) notations. Like
+     * {@link Long#decode(String)}, it accepts only one sign, before any prefix.
      *
      * <p>
      * Returns {@code null} if the string is {@code null}.
@@ -172,6 +175,11 @@ public final class NumberUtils {
             radix = 8;
             offset++;
         } // The default is to treat as decimal
+
+        // BigInteger would accept a second sign (e.g., "--1" or "0x-1F"), which Integer and Long don't
+        if (aString.startsWith(DASH, offset) || aString.startsWith(PLUS, offset)) {
+            throw new NumberFormatException(LOGGER.getMessage(MessageCodes.UTIL_075, aString));
+        }
 
         final BigInteger value = new BigInteger(aString.substring(offset), radix);
         return negate ? value.negate() : value;
