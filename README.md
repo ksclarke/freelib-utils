@@ -18,10 +18,6 @@ To build freelib-utils, you will need JDK 21 or higher and Maven 3.9.0 or higher
     cd freelib-utils
     mvn install
 
-The full build runs the unit and integration tests, Checkstyle and PMD, so it takes a while. If you only want the jar, you can skip them:
-
-    mvn install -DskipTests -Dcheckstyle.skip -Dpmd.skip
-
 ## Using the Project
 
 freelib-utils needs Java 21 or higher. If you want to use a pre-built version, it's available from [Maven Central](https://central.sonatype.com/artifact/info.freelibrary/freelib-utils). Add it to your project's `pom.xml`, replacing `${freelib.utils.version}` with the [latest version](https://central.sonatype.com/artifact/info.freelibrary/freelib-utils/versions):
