@@ -21,11 +21,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.security.NoSuchAlgorithmException;
 import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import info.freelibrary.util.warnings.JDK;
 
 /**
  * Tests for the {@link FileUtils} class.
@@ -298,6 +303,72 @@ public class FileUtilsTest {
     @Test
     public void testStripExtFileNoDot() {
         assertEquals("test_file", FileUtils.stripExt(TEST_FILE));
+    }
+
+    /**
+     * Tests {@link FileUtils#hash(File, String)} against the standard test vectors for "abc".
+     *
+     * @param aTempDir A temporary directory
+     * @throws IOException If the test file can't be written or read
+     * @throws NoSuchAlgorithmException If a digest algorithm isn't available
+     */
+    @Test
+    public void testHash(@TempDir final Path aTempDir) throws IOException, NoSuchAlgorithmException {
+        final File file = Files.writeString(aTempDir.resolve("abc.txt"), "abc").toFile();
+
+        assertEquals("900150983cd24fb0d6963f7d28e17f72", FileUtils.hash(file, "MD5"));
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                FileUtils.hash(file, "SHA-256"));
+        assertThrows(NoSuchAlgorithmException.class, () -> FileUtils.hash(file, "NO-SUCH-DIGEST"));
+    }
+
+    /**
+     * Tests converting file URLs in their different forms to files. The URLs are built from real files so the test
+     * uses the platform's own path format (e.g., drive letters on Windows).
+     *
+     * @param aFileName The name of a file in the temporary directory
+     * @param aTempDir A temporary directory
+     * @throws MalformedURLException If a test URL is malformed
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "example", "a b", "a+b" })
+    public void testToFileForms(final String aFileName, @TempDir final File aTempDir) throws MalformedURLException {
+        final File file = new File(aTempDir, aFileName).getAbsoluteFile();
+
+        // The file:/path form
+        assertEquals(file, FileUtils.toFile(file.toURI().toURL()));
+        // The file:///path form
+        assertEquals(file, FileUtils.toFile(file.toPath().toUri().toURL()));
+        // The file://localhost/path form
+        assertEquals(file, FileUtils.toFile(URI.create("file://localhost" + file.toURI().getRawPath()).toURL()));
+    }
+
+    /**
+     * Tests that {@link FileUtils#toFile(URL)} keeps a URL's host, as in a UNC path (e.g., a Windows network share),
+     * and that a URL with just <code>localhost</code> is the root directory.
+     *
+     * @throws MalformedURLException If a test URL is malformed
+     */
+    @Test
+    public void testToFileWithHost() throws MalformedURLException {
+        assertEquals(new File("//server/share/a b"), FileUtils.toFile(URI.create("file://server/share/a%20b").toURL()));
+        assertEquals(new File("//server"), FileUtils.toFile(URI.create("file://server").toURL()));
+        assertEquals(new File("/"), FileUtils.toFile(URI.create("file://LOCALHOST").toURL()));
+    }
+
+    /**
+     * Tests that {@link FileUtils#toFile(URL)} decodes relative file URLs, keeps a plus sign, and keeps a percent sign
+     * that isn't part of an escape.
+     *
+     * @throws MalformedURLException If a test URL is malformed
+     */
+    @Test
+    @SuppressWarnings(JDK.DEPRECATION)
+    public void testToFileRelative() throws MalformedURLException {
+        assertEquals(new File("a b"), FileUtils.toFile(URI.create("file:a%20b").toURL()));
+        assertEquals(new File("a+b"), FileUtils.toFile(URI.create("file:a%2Bb").toURL()));
+        assertEquals(new File("c+d"), FileUtils.toFile(URI.create("file:c+d").toURL()));
+        assertEquals(new File("100%"), FileUtils.toFile(new URL("file:100%")));
     }
 
     /**

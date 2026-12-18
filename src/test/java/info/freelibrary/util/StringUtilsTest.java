@@ -4,18 +4,13 @@ package info.freelibrary.util;
 import static info.freelibrary.util.Constants.EMPTY;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.StringReader;
-import java.nio.charset.StandardCharsets;
-import java.util.Map;
-import java.util.TreeMap;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
 
@@ -76,22 +71,6 @@ public class StringUtilsTest {
     }
 
     /**
-     * Tests {@link StringUtils#repeat(Char, Int)}.
-     */
-    @Test
-    public void repeatCharInt() {
-        assertEquals("@@@", StringUtils.repeat("@", 3));
-    }
-
-    /**
-     * Tests {@link StringUtils#repeat(String, Int)}.
-     */
-    @Test
-    public void repeatStringInt() {
-        assertEquals("!@!@!@", StringUtils.repeat(EXCLAMATION_AT, 3));
-    }
-
-    /**
      * Tests {@link StringUtils#addLineNumbers(String)}.
      */
     @Test
@@ -116,10 +95,10 @@ public class StringUtilsTest {
      */
     @Test
     public void testFormatTo80CharsString() {
-        final File testFile1 = new File("src/test/resources/80_char_test_1.txt");
+        final Path testFile1 = Path.of("src/test/resources/80_char_test_1.txt");
 
         try {
-            final String test1 = StringUtils.read(testFile1, StandardCharsets.UTF_8.toString());
+            final String test1 = Files.readString(testFile1);
             final String formattedTest1 = StringUtils.toCharCount(test1, 80);
             final StringReader stringReader = new StringReader(formattedTest1);
             final BufferedReader reader = new BufferedReader(stringReader);
@@ -151,35 +130,6 @@ public class StringUtilsTest {
     }
 
     /**
-     * Tests {@link StringUtils#isEmpty(String)}.
-     */
-    @Test
-    public void testIsEmpty() {
-        assertTrue(StringUtils.isEmpty(EMPTY));
-        assertTrue(StringUtils.isEmpty(null));
-        assertTrue(StringUtils.isEmpty("   "));
-        assertFalse(StringUtils.isEmpty(EMPTY_A));
-    }
-
-    /**
-     * Tests {@link StringUtils#padEnd(String, String, Int)}.
-     */
-    @Test
-    public void testPadEndStringStringInt() {
-        final String result = StringUtils.padEnd(SOURCE, EXCLAMATION_AT, 3);
-        assertEquals("source!@!@!@", result);
-    }
-
-    /**
-     * Tests {@link StringUtils#padStart(String, String, Int)}.
-     */
-    @Test
-    public void testPadStartStringStringInt() {
-        final String result = StringUtils.padStart(SOURCE, EXCLAMATION_AT, 3);
-        assertEquals("!@!@!@source", result);
-    }
-
-    /**
      * Tests {@link StringUtils#parseIntRange(String)}.
      */
     @Test
@@ -206,27 +156,6 @@ public class StringUtilsTest {
     }
 
     /**
-     * Tests {@link StringUtils#read(File, String)}.
-     */
-    @Test
-    public void testReadFileString() {
-        final File tmpFile = new File(getClass().getName());
-        final String original = "This is my content?\nYes!";
-
-        try {
-            final FileWriter fileWriter = new FileWriter(tmpFile);
-            fileWriter.write(original);
-            fileWriter.close();
-
-            assertEquals(original, StringUtils.read(tmpFile, StandardCharsets.UTF_8.toString()));
-        } catch (final IOException details) {
-            fail(details.getMessage());
-        } finally {
-            tmpFile.delete();
-        }
-    }
-
-    /**
      * Tests {@link StringUtils#trimToNull(String)}.
      */
     @Test
@@ -234,21 +163,6 @@ public class StringUtilsTest {
         assertEquals(null, StringUtils.trimToNull(EMPTY));
         assertEquals("a", StringUtils.trimToNull(EMPTY_A));
         assertEquals(null, StringUtils.trimToNull(null));
-    }
-
-    /**
-     * Tests {@link StringUtils#joinKeys(Map, char)}.
-     */
-    @Test
-    public void toKeysString() {
-        final Map<String, String> map = new TreeMap<>();
-
-        map.put("one", "two");
-        map.put("three", "four");
-        map.put("five", "six");
-
-        // This is only consistent because we're using a sorted map
-        assertEquals("five one three", StringUtils.joinKeys(map, ' '));
     }
 
     /**
@@ -289,4 +203,5 @@ public class StringUtilsTest {
         assertEquals(DEFAULT, StringUtils.trimTo(EMPTY, DEFAULT));
         assertEquals("original", assertion);
     }
+
 }

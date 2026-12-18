@@ -92,7 +92,7 @@ public final class ZipUtils {
                     final String path = rootName + ZIP_SEPARATOR + file.getName();
 
                     zipFileStream.putNextEntry(new ZipEntry(path));
-                    IOUtils.copyStream(inFileStream, zipFileStream);
+                    inFileStream.transferTo(zipFileStream);
                     zipFileStream.closeEntry();
                 }
             }
@@ -140,7 +140,7 @@ public final class ZipUtils {
 
                     try (InputStream inFileStream = Files.newInputStream(aFile)) {
                         aZipStream.putNextEntry(new ZipEntry(aRootName + ZIP_SEPARATOR + relativePath));
-                        IOUtils.copyStream(inFileStream, aZipStream);
+                        inFileStream.transferTo(aZipStream);
                         aZipStream.closeEntry();
                     }
                 }
