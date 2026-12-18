@@ -28,8 +28,17 @@ See [MIGRATION.md](MIGRATION.md) for the full list.
   with PBKDF2-HMAC-SHA256 (600,000 iterations) and compare hashes in constant time.
 - **Apple Silicon support in `NativeLibraryLoader`**, with a new `Architecture.OSX_ARM` value. An `os.arch` of
   `aarch64` is now recognized as ARM.
+- **Constants for every PMD rule and Checkstyle check that can be suppressed with an annotation.** These go in
+  `info.freelibrary.util.warnings.PMD` and `info.freelibrary.util.warnings.Checkstyle`. They cover the rules in
+  PMD 7.30.0 and Checkstyle 14.5.0 that aren't deprecated, so code can write `@SuppressWarnings(PMD.GOD_CLASS)`
+  instead of `@SuppressWarnings("PMD.GOD_CLASS")`. There are now 302 PMD constants (there were 65) and 219 Checkstyle
+  constants (there were 6). Rules that an annotation can't suppress are left out, such as Checkstyle's import and
+  file-length checks and PMD's `PackageCase`.
 - **A guide to resource bundles**, [I18nBundles.md](I18nBundles.md), covering the logger, `I18nObject` and the I18n
   exceptions.
+- **A guide to the functional interfaces**, [FunctionalInterfaces.md](FunctionalInterfaces.md), covering
+  `ThrowingConsumer`, `ThrowingBiConsumer`, `ThrowingFunction`, `ThrowingBiFunction`, `ThrowingRunnable` and the
+  logging consumers.
 
 ### Changed
 
@@ -71,6 +80,10 @@ These can change results for existing code.
 - **`LoggerFactory.getLogger(Class)` and `LoggerFactory.getLogger(String)`** use a bundle named `messages`. Before,
   they threw `NullPointerException`. They now throw `MissingResourceException` if there's no `messages` bundle.
 - **`PropertiesResourceBundle`** reads properties files as UTF-8.
+- **Resource bundle lookups** search the thread's context class loader before freelib-utils' own class loader. On a
+  plain class path they're the same loader. In an application server, an application's bundle now takes precedence
+  over a library's bundle with the same name. Bundles are kept for the life of their class loader instead of being
+  reloaded.
 - **`StringUtils.addLineNumbers`** accepts `\n`, `\r\n` and `\r` line endings.
 - **`Stopwatch`** measures time with `System.nanoTime()`, which isn't affected by changes to the system clock.
   `stopAfter` sleeps instead of busy-waiting, and stops early if the thread is interrupted.
@@ -80,6 +93,14 @@ These can change results for existing code.
 - **`Logger` markers:** the end-of-line markers (`EOL_TO_CRLF`, `EOL_TO_CR` and `EOL_TO_LF`) no longer stay in effect
   for later log calls. A `\r\n` line ending is now replaced once instead of twice.
 - **`Logger` line numbers:** the line number recorded for a log call is the caller's, whichever logging method was used.
+- **Warnings constants Javadoc:**
+  - The `PMD` class no longer says its constants don't work in `@SuppressWarnings`; they do.
+  - The links for `PMD.AVOID_CATCHING_GENERIC_EXCEPTION` and `PMD.IMPLICIT_SWITCH_FALL_THROUGH` point to the right
+    rule categories.
+  - `PMD.EXCESSIVE_CLASS_LENGTH` and `PMD.EXCESSIVE_METHOD_LENGTH` linked to PMD's Apex rules. PMD 7 removed the Java
+    rules, so they now link to the PMD 6.55.0 documentation and say to use `PMD.NCSS_COUNT` instead.
+  - `PMD.AVOID_CATCHING_NPE` says its rule is deprecated in favor of `PMD.AVOID_CATCHING_GENERIC_EXCEPTION`.
+  - `Checkstyle.AVOID_STAR_IMPORT` says an annotation can't suppress that check.
 - **`CustomBundleControl.newBundle`** returns `null` when a bundle isn't found, as `ResourceBundle.Control`
   requires, instead of failing.
 - **`ClasspathUtils`** splits the class path with the platform's path separator, so it works on Windows.
@@ -116,4 +137,7 @@ These can change results for existing code.
 - Tests use JUnit 5 instead of JUnit 4, and many classes have new or expanded tests. A new integration test runs the
   packaged jar from the module path.
 - CI also builds on Windows, and GitHub Actions are pinned to specific commits and kept up to date by Dependabot.
-- The README describes getting the library from Maven Central, and the project URL points to GitHub.
+- The README has been updated:
+  - It covers getting the library from Maven Central, the SLF4J provider it needs, and its module name.
+  - It links to the guides in `docs`, and gives the license.
+  - The project URL in the POM points to GitHub.
