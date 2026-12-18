@@ -3,10 +3,13 @@ package info.freelibrary.util;
 
 import java.util.Locale;
 import java.util.Objects;
-import java.util.ResourceBundle;
 
 /**
  * An I18n'ed exception.
+ *
+ * <p>
+ * Bundles are found as described in {@link I18nObject}, including when this library is used from the module path.
+ * </p>
  */
 public class I18nException extends Exception {
 
@@ -168,9 +171,9 @@ public class I18nException extends Exception {
 
         if (aLocale != null) {
             LOGGER.debug(MessageCodes.UTIL_019, aLocale.toString());
-            bundle = (I18nResourceBundle) ResourceBundle.getBundle(aBundleName, aLocale, new CustomBundleControl());
+            bundle = BundleLoader.getBundle(aBundleName, aLocale);
         } else {
-            bundle = (I18nResourceBundle) ResourceBundle.getBundle(aBundleName, new CustomBundleControl());
+            bundle = BundleLoader.getBundle(aBundleName, Locale.getDefault());
         }
 
         if (aVarargs != null && aVarargs.length > 0) {

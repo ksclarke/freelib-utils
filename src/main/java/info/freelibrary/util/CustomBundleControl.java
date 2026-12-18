@@ -1,6 +1,5 @@
 package info.freelibrary.util;
 
-import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
@@ -13,23 +12,19 @@ import java.util.ResourceBundle;
 
 /**
  * A resource bundle control that supports the {@link XMLResourceBundle}.
+ *
+ * <p>
+ * This control only works on the class path: {@link ResourceBundle#getBundle(String, Locale, ResourceBundle.Control)}
+ * throws an {@link UnsupportedOperationException} when it's called from a named module. This library doesn't use it
+ * to load its own bundles, or the bundles named in its loggers and exceptions, so those work on the module path too.
+ * </p>
  */
 public class CustomBundleControl extends ResourceBundle.Control {
 
     /**
-     * A constant for the XML format.
-     */
-    private static final String XML = "xml";
-
-    /**
-     * A constant for the properties format.
-     */
-    private static final String PROPERTIES = "properties";
-
-    /**
      * An array of expected resource file extensions.
      */
-    private static final String[] FORMATS = {XML, PROPERTIES};
+    private static final String[] FORMATS = BundleLoader.FORMATS.toArray(new String[0]);
 
     /**
      * Returns a list of formats supported for the supplied base name.
@@ -113,17 +108,7 @@ public class CustomBundleControl extends ResourceBundle.Control {
      *   {@link InputStream}
      */
     private ResourceBundle makeBundle(final InputStream aInputStream, final String aFormat) throws IOException {
-        final ResourceBundle bundle;
-
-        try (BufferedInputStream bufferedInputStream = new BufferedInputStream(aInputStream)) {
-            if (XML.equalsIgnoreCase(aFormat)) {
-                bundle = new XMLResourceBundle(bufferedInputStream);
-            } else { // The default is a properties file
-                bundle = new PropertiesResourceBundle(bufferedInputStream);
-            }
-        }
-
-        return bundle;
+        return BundleLoader.newBundle(aInputStream, aFormat);
     }
 
     /**

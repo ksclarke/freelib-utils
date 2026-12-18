@@ -194,6 +194,9 @@ public final class PMD {
     /** Cf. https://docs.pmd-code.org/latest/pmd_rules_java_codestyle.html#usediamondoperator */
     public static final String USE_DIAMOND_OPERATOR = "PMD.UseDiamondOperator";
 
+    /** Cf. https://docs.pmd-code.org/latest/pmd_rules_java_errorprone.html#useproperclassloader */
+    public static final String USE_PROPER_CLASS_LOADER = "PMD.UseProperClassLoader";
+
     /** Cf. https://docs.pmd-code.org/latest/pmd_rules_java_bestpractices.html#usetrywithresources */
     public static final String USE_TRY_WITH_RESOURCES = "PMD.UseTryWithResources";
 

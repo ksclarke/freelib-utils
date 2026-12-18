@@ -111,6 +111,26 @@
             <plugin>
                 <artifactId>maven-dependency-plugin</artifactId>
             </plugin>
+            <plugin>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <manifestEntries>
+                            <!-- A stable module name for the module path, instead of one from the jar's file name -->
+                            <Automatic-Module-Name>info.freelibrary.util</Automatic-Module-Name>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+            <plugin>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <!-- ModulePathIT runs the packaged jar from the module path -->
+                        <freelib.utils.jar>${project.build.directory}/${project.build.finalName}.jar</freelib.utils.jar>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 
