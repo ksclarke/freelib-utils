@@ -26,6 +26,15 @@ abstract class AbstractResourceBundle extends ResourceBundle implements I18nReso
         myProperties = aProperties;
     }
 
+    /**
+     * Sets the bundle to consult for keys this bundle doesn't have.
+     *
+     * @param aParent A parent bundle, or null for none
+     */
+    void setParentBundle(final ResourceBundle aParent) {
+        setParent(aParent);
+    }
+
     @Override
     protected Object handleGetObject(final String aKey) {
         return myProperties.getProperty(aKey);

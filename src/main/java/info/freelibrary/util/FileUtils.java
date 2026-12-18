@@ -1,6 +1,8 @@
 package info.freelibrary.util;
 
 import static info.freelibrary.util.Constants.EMPTY;
+import static info.freelibrary.util.Constants.PLUS;
+import static info.freelibrary.util.Constants.SLASH;
 
 import info.freelibrary.util.warnings.PMD;
 
@@ -13,9 +15,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
-import java.net.URLConnection;
 import java.nio.channels.FileChannel;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
@@ -33,6 +35,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -40,7 +43,7 @@ import java.util.Set;
 /**
  * Utilities for working with files.
  */
-@SuppressWarnings({ PMD.CYCLOMATIC_COMPLEXITY, PMD.GOD_CLASS, PMD.EXCESSIVE_IMPORTS, PMD.COUPLING_BETWEEN_OBJECTS })
+@SuppressWarnings({ PMD.CYCLOMATIC_COMPLEXITY, PMD.GOD_CLASS, PMD.EXCESSIVE_IMPORTS })
 public final class FileUtils {
 
     /**
@@ -56,6 +59,21 @@ public final class FileUtils {
 
     /** A constant for file type. */
     private static final String FILE_TYPE = "file";
+
+    /**
+     * The start of a file URL.
+     */
+    private static final String FILE_PREFIX = FILE_TYPE + ":";
+
+    /**
+     * The host name that refers to the local machine.
+     */
+    private static final String LOCALHOST = "localhost";
+
+    /**
+     * A percent-encoded plus sign, which keeps a plus from being decoded as a space.
+     */
+    private static final String ENCODED_PLUS = "%2B";
 
     /** A logger for FileUtils. */
     private static final Logger LOGGER = LoggerFactory.getLogger(FileUtils.class, MessageCodes.BUNDLE);
@@ -318,16 +336,6 @@ public final class FileUtils {
     }
 
     /**
-     * Gets the MIME type of the supplied file URL. It gets MIME type from {@link URLConnection}'s file name map.
-     *
-     * @param aFileUrl A file-based URL
-     * @return The MIME-type name for the supplied file
-     */
-    public static String getMimeType(final String aFileUrl) {
-        return URLConnection.getFileNameMap().getContentTypeFor(aFileUrl);
-    }
-
-    /**
      * Gets the calculated size of a directory of files.
      *
      * @param aFile A file or directory from which to calculate size
@@ -363,25 +371,9 @@ public final class FileUtils {
         final Path filePath = Paths.get(aFile.getAbsolutePath());
 
         try (InputStream inStream = Files.newInputStream(filePath);
-             DigestInputStream mdStream = new DigestInputStream(inStream, md);
-             OutputStream devNull = new OutputStream() {
-
-                 @Override
-                 public void write(final int aByte) {
-                     // This is intentionally empty
-                 }
-             }) {
-            mdStream.transferTo(devNull); // Drains the stream so we can get the digest
-
-            final byte[] digest = md.digest();
-            final StringBuilder hex = new StringBuilder(digest.length * 2);
-
-            for (final byte singleByte : digest) {
-                hex.append(String.format("%02x", singleByte));
-            }
-
-            devNull.close();
-            return hex.toString();
+             DigestInputStream mdStream = new DigestInputStream(inStream, md)) {
+            mdStream.transferTo(OutputStream.nullOutputStream()); // Drains the stream so we can get the digest
+            return HexFormat.of().formatHex(md.digest());
         }
     }
 
@@ -529,8 +521,11 @@ public final class FileUtils {
 
     /**
      * Returns a Java <code>File</code> for the supplied file-based URL. Percent-encoded characters in the URL's path
-     * (e.g., <code>%20</code>) are decoded. A URL that can't be converted to a platform path (e.g., a relative
-     * <code>file:</code> URL) has its <code>file:</code> prefix removed and the remainder used as is.
+     * (e.g., <code>%20</code>) are decoded; a <code>+</code> is kept as is. A host of <code>localhost</code> is the
+     * same as no host. Another host is kept as the start of the path, as in a UNC path:
+     * <code>file://server/share/file</code> becomes <code>\\server\share\file</code> on Windows, and
+     * <code>/server/share/file</code> on platforms without UNC paths. A URL that can't be converted to a platform path
+     * (e.g., a relative <code>file:</code> URL) has its <code>file:</code> prefix removed and the remainder decoded.
      *
      * @param aURL A URL that has a file protocol
      * @return A Java <code>File</code> for the supplied URL
@@ -538,10 +533,19 @@ public final class FileUtils {
      */
     public static File toFile(final URL aURL) throws MalformedURLException {
         if (FILE_TYPE.equals(aURL.getProtocol())) {
+            final String url;
+
+            if (LOCALHOST.equalsIgnoreCase(aURL.getHost())) { // The same as no host; on its own, the root directory
+                url = FILE_PREFIX + (aURL.getPath().isEmpty() ? SLASH : aURL.getPath());
+            } else {
+                url = aURL.toString();
+            }
+
             try {
-                return Paths.get(aURL.toURI()).toFile();
+                return Paths.get(new URI(url)).toFile();
             } catch (final URISyntaxException | IllegalArgumentException details) {
-                return new File(aURL.toString().replace("file:", EMPTY));
+                // A relative URL, unencoded characters, or a host on a platform without UNC paths
+                return new File(URLUtils.decode(url.substring(FILE_PREFIX.length()).replace(PLUS, ENCODED_PLUS)));
             }
         }
 

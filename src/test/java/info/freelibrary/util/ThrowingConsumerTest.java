@@ -23,19 +23,25 @@ public class ThrowingConsumerTest {
     private static final String INPUT = "input";
 
     /**
-     * Tests that {@link ThrowingConsumer#accept(Object)} passes its input on and wraps checked exceptions.
+     * Tests that {@link ThrowingConsumer#accept(Object)} passes its input on, wraps checked exceptions, and rethrows
+     * unchecked exceptions as is.
      */
     @Test
     public void testAccept() {
         final List<String> accepted = new ArrayList<>();
+        final IllegalStateException unchecked = new IllegalStateException();
         final ThrowingConsumer<String, IOException> consumer = accepted::add;
         final ThrowingConsumer<String, IOException> failing = input -> {
             throw CHECKED;
+        };
+        final ThrowingConsumer<String, IOException> failingUnchecked = input -> {
+            throw unchecked;
         };
 
         consumer.accept(INPUT);
         assertEquals(List.of(INPUT), accepted);
         assertSame(CHECKED, assertThrows(I18nRuntimeException.class, () -> failing.accept(INPUT)).getCause());
+        assertSame(unchecked, assertThrows(IllegalStateException.class, () -> failingUnchecked.accept(INPUT)));
     }
 
     /**
@@ -68,14 +74,19 @@ public class ThrowingConsumerTest {
     }
 
     /**
-     * Tests that an unwrapped consumer throws the original checked exception.
+     * Tests that an unwrapped consumer throws the original checked exception, or an {@link IllegalStateException} when
+     * an {@link I18nRuntimeException} has no exception cause.
      */
     @Test
     public void testUnwrap() {
         final ThrowingConsumer<String, IOException> consumer = ThrowingConsumer.unwrap(input -> {
             throw CHECKED;
         });
+        final ThrowingConsumer<String, IOException> noCause = ThrowingConsumer.unwrap(input -> {
+            throw new I18nRuntimeException();
+        });
 
         assertSame(CHECKED, assertThrows(IOException.class, () -> consumer.acceptThrows(INPUT)));
+        assertThrows(IllegalStateException.class, () -> noCause.acceptThrows(INPUT));
     }
 }

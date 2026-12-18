@@ -124,6 +124,8 @@ public interface ThrowingRunnable<E extends Exception> {
         return () -> {
             try {
                 aThrowingRunnable.run();
+            } catch (final RuntimeException | Error details) {
+                throw details;
             } catch (final Exception details) {
                 throw new I18nRuntimeException(details);
             }

@@ -130,7 +130,7 @@ public final class JarUtils {
 
                 try (InputStream inputStream = aJarFile.getInputStream(entry);
                         OutputStream outputStream = Files.newOutputStream(targetPath)) {
-                    IOUtils.copyStream(inputStream, outputStream);
+                    inputStream.transferTo(outputStream);
                 }
             }
         } // Close JarFile when done with it

@@ -7,6 +7,10 @@ import java.util.ResourceBundle;
 
 /**
  * A facade for SLF4J's {@link org.slf4j.LoggerFactory}.
+ *
+ * <p>
+ * Bundles are found as described in {@link I18nObject}, including when this library is used from the module path.
+ * </p>
  */
 public final class LoggerFactory {
 

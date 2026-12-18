@@ -5,14 +5,8 @@ import static info.freelibrary.util.Constants.EOL;
 import static info.freelibrary.util.Constants.SPACE;
 import static java.util.stream.Collectors.joining;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Iterator;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -26,7 +20,7 @@ import info.freelibrary.util.warnings.PMD;
 /**
  * Provides a few convenience methods for working with strings.
  */
-@SuppressWarnings({ PMD.TOO_MANY_METHODS, PMD.CYCLOMATIC_COMPLEXITY, PMD.GOD_CLASS })
+@SuppressWarnings(PMD.GOD_CLASS)
 public final class StringUtils {
 
     /** The logger used by the string utilities. */
@@ -86,7 +80,7 @@ public final class StringUtils {
      * @return The formatted message
      */
     public static String format(final String aMessage, final Object... aDetail) {
-        return format(aMessage, toStrings(aDetail));
+        return format(aMessage, Arrays.stream(aDetail).map(Object::toString).toArray(String[]::new));
     }
 
     /**
@@ -122,51 +116,6 @@ public final class StringUtils {
     }
 
     /**
-     * Returns true if the supplied string is null, empty, or contains nothing but whitespace.
-     *
-     * @param aString A string to test to see if it is null, empty, or contains nothing but whitespace
-     * @return True if the supplied string is empty; else, false
-     */
-    public static boolean isEmpty(final String aString) {
-        boolean result = true;
-
-        if (aString != null) {
-            for (int index = 0; index < aString.length(); index++) {
-                if (!Character.isWhitespace(aString.charAt(index))) {
-                    result = false;
-                    break;
-                }
-            }
-        }
-
-        return result;
-    }
-
-    /**
-     * Turns the keys in a map into a character delimited string. The order is only consistent if the map is sorted.
-     *
-     * @param aMap The map from which to pull the keys
-     * @param aSeparator The character separator for the construction of the string
-     * @return A string constructed from the keys in the map
-     */
-    public static String joinKeys(final Map<String, ?> aMap, final char aSeparator) {
-        if (aMap.isEmpty()) {
-            return Constants.EMPTY;
-        }
-
-        final Iterator<String> iterator = aMap.keySet().iterator();
-        final StringBuilder buffer = new StringBuilder();
-        final int length;
-
-        while (iterator.hasNext()) {
-            buffer.append(iterator.next()).append(aSeparator);
-        }
-
-        length = buffer.length() - 1;
-        return buffer.charAt(length) == aSeparator ? buffer.substring(0, length) : buffer.toString();
-    }
-
-    /**
      * Normalizes white space in the message value.
      *
      * @param aMessage A message
@@ -174,40 +123,6 @@ public final class StringUtils {
      */
     public static String normalizeWS(final String aMessage) {
         return WHITESPACE.matcher(aMessage).replaceAll(SPACE);
-    }
-
-    /**
-     * Pads the end of a supplied string with the repetition of a supplied value.
-     *
-     * @param aString The string to pad
-     * @param aPadding The string to be repeated as the padding
-     * @param aRepeatCount How many times to repeat the padding
-     * @return The end padded string
-     */
-    public static String padEnd(final String aString, final String aPadding, final int aRepeatCount) {
-        return aRepeatCount > 0 ? aString + String.valueOf(aPadding).repeat(aRepeatCount) : aString;
-    }
-
-    /**
-     * Pads the beginning of a supplied string with the repetition of a supplied value.
-     *
-     * @param aString The string to pad
-     * @param aPadding The string to be repeated as the padding
-     * @param aRepeatCount How many times to repeat the padding
-     * @return The front padded string
-     */
-    public static String padStart(final String aString, final String aPadding, final int aRepeatCount) {
-        if (aRepeatCount != 0) {
-            final StringBuilder buffer = new StringBuilder();
-
-            for (int index = 0; index < aRepeatCount; index++) {
-                buffer.append(aPadding);
-            }
-
-            return buffer.append(aString).toString();
-        }
-
-        return aString;
     }
 
     /**
@@ -246,99 +161,6 @@ public final class StringUtils {
         }
 
         return ints;
-    }
-
-    /**
-     * Reads the contents of a file into a string using the UTF-8 character set encoding.
-     *
-     * @param aFile The file from which to read
-     * @return The information read from the file
-     * @throws IOException If the supplied file could not be read
-     */
-    public static String read(final File aFile) throws IOException {
-        String string = new String(readBytes(aFile), StandardCharsets.UTF_8);
-
-        if (string.endsWith(EOL)) {
-            string = string.substring(0, string.length() - 1);
-        }
-
-        return string;
-    }
-
-    /**
-     * Reads the contents of a file using the supplied {@link Charset}; the default system charset may vary across
-     * systems so can't be trusted.
-     *
-     * @param aFile The file from which to read
-     * @param aCharset The character set of the file to be read
-     * @return The information read from the file
-     * @throws IOException If the supplied file could not be read
-     */
-    public static String read(final File aFile, final Charset aCharset) throws IOException {
-        String string = new String(readBytes(aFile), aCharset);
-
-        if (string.endsWith(EOL)) {
-            string = string.substring(0, string.length() - 1);
-        }
-
-        return string;
-    }
-
-    /**
-     * Reads the contents of a file using the supplied {@link Charset}; the default system charset may vary across
-     * systems so can't be trusted.
-     *
-     * @param aFile The file from which to read
-     * @param aCharsetName The name of the character set of the file to be read
-     * @return The information read from the file
-     * @throws IOException If the supplied file could not be read
-     */
-    public static String read(final File aFile, final String aCharsetName) throws IOException {
-        return read(aFile, Charset.forName(aCharsetName));
-    }
-
-    /**
-     * Creates a new string from the repetition of a supplied char.
-     *
-     * @param aChar The char to repeat, creating a new string
-     * @param aRepeatCount The number of times to repeat the supplied value
-     * @return The new string containing the supplied value repeated the specified number of times
-     */
-    public static String repeat(final char aChar, final int aRepeatCount) {
-        final StringBuilder buffer = new StringBuilder();
-
-        for (int index = 0; index < aRepeatCount; index++) {
-            buffer.append(aChar);
-        }
-
-        return buffer.toString();
-    }
-
-    /**
-     * Creates a new string from the repetition of a supplied value.
-     *
-     * @param aValue The string to repeat, creating a new string
-     * @param aRepeatCount The number of times to repeat the supplied value
-     * @return The new string containing the supplied value repeated the specified number of times
-     */
-    public static String repeat(final String aValue, final int aRepeatCount) {
-        final StringBuilder buffer = new StringBuilder();
-
-        for (int index = 0; index < aRepeatCount; index++) {
-            buffer.append(aValue);
-        }
-
-        return buffer.toString();
-    }
-
-    /**
-     * Reverses the characters in a string.
-     *
-     * @param aString A string whose characters are to be reversed
-     * @return A string with the supplied string reversed
-     */
-    public static String reverse(final String aString) {
-        return new StringBuffer(aString).reverse().toString();
     }
 
     /**
@@ -453,22 +275,6 @@ public final class StringUtils {
         }
 
         return buffer.deleteCharAt(buffer.length() - 1).toString();
-    }
-
-    /**
-     * Converts a varargs into an array of strings by calling <code>toString()</code> on each object.
-     *
-     * @param aVarargs A varargs of objects
-     * @return An array of strings
-     */
-    public static String[] toStrings(final Object... aVarargs) {
-        final String[] strings = new String[aVarargs.length];
-
-        for (int index = 0; index < strings.length; index++) {
-            strings[index] = aVarargs[index].toString();
-        }
-
-        return strings;
     }
 
     /**
@@ -601,24 +407,4 @@ public final class StringUtils {
         return 0;
     }
 
-    /**
-     * Reads the contents of a file into a byte array.
-     *
-     * @param aFile The file from which to read
-     * @return The bytes read from the file
-     * @throws IOException If the supplied file could not be read in its entirety
-     */
-    @SuppressWarnings(PMD.AVOID_FILE_STREAM)
-    private static byte[] readBytes(final File aFile) throws IOException {
-        try (FileInputStream fileStream = new FileInputStream(aFile)) {
-            final ByteBuffer buf = ByteBuffer.allocate((int) aFile.length());
-            final int read = fileStream.getChannel().read(buf);
-
-            if (read != aFile.length()) {
-                throw new IOException(LOGGER.getI18n(MessageCodes.UTIL_044, aFile));
-            }
-
-            return buf.array();
-        }
-    }
 }

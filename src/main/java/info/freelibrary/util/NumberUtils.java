@@ -1,9 +1,11 @@
 package info.freelibrary.util;
 
+import static info.freelibrary.util.Constants.DASH;
 import static info.freelibrary.util.Constants.DASH_CHAR;
 import static info.freelibrary.util.Constants.DOT_CHAR;
 import static info.freelibrary.util.Constants.HASH;
 import static info.freelibrary.util.Constants.PERIOD;
+import static info.freelibrary.util.Constants.PLUS;
 import static info.freelibrary.util.Constants.PLUS_CHAR;
 import static info.freelibrary.util.Constants.SINGLE_INSTANCE;
 import static info.freelibrary.util.Constants.ZERO_CHAR;
@@ -24,7 +26,7 @@ import java.util.Objects;
  * Class comes from the commons-lang3 library and is licensed under their license.
  * </p>
  */
-@SuppressWarnings({PMD.GOD_CLASS, PMD.CYCLOMATIC_COMPLEXITY, PMD.TOO_MANY_METHODS, PMD.EXCESSIVE_PUBLIC_COUNT,
+@SuppressWarnings({PMD.GOD_CLASS, PMD.CYCLOMATIC_COMPLEXITY, PMD.TOO_MANY_METHODS,
   PMD.TOO_MANY_STATIC_IMPORTS})
 public final class NumberUtils {
 
@@ -108,30 +110,8 @@ public final class NumberUtils {
     }
 
     /**
-     * Converts a {@link String} to a {@link BigDecimal}.
-     *
-     * <p>
-     * Returns {@code null} if the string is {@code null}.
-     * </p>
-     *
-     * @param aString A {@link String} to convert
-     * @return The converted {@link BigDecimal} (or null if the input is null)
-     * @throws NumberFormatException If the value cannot be converted
-     */
-    public static BigDecimal createBigDecimal(final String aString) {
-        if (aString == null) {
-            return null;
-        }
-
-        if (StringUtils.isEmpty(aString)) {
-            throw new NumberFormatException(LOGGER.getMessage(MessageCodes.UTIL_074));
-        }
-
-        return new BigDecimal(aString);
-    }
-
-    /**
-     * Converts a {@link String} to a {@link BigInteger}; handles hex (0x or #) and octal (0) notations.
+     * Converts a {@link String} to a {@link BigInteger}; handles hex (0x or #) and octal (0) notations. Like
+     * {@link Long#decode(String)}, it accepts only one sign, before any prefix.
      *
      * <p>
      * Returns {@code null} if the string is {@code null}.
@@ -173,87 +153,13 @@ public final class NumberUtils {
             offset++;
         } // The default is to treat as decimal
 
+        // BigInteger would accept a second sign (e.g., "--1" or "0x-1F"), which Integer and Long don't
+        if (aString.startsWith(DASH, offset) || aString.startsWith(PLUS, offset)) {
+            throw new NumberFormatException(LOGGER.getMessage(MessageCodes.UTIL_075, aString));
+        }
+
         final BigInteger value = new BigInteger(aString.substring(offset), radix);
         return negate ? value.negate() : value;
-    }
-
-    /**
-     * Converts a {@link String} to a {@link Double}.
-     *
-     * <p>
-     * Returns {@code null} if the string is {@code null}.
-     * </p>
-     *
-     * @param aString A {@link String} to convert
-     * @return The converted {@link Double} (or null if the input is null)
-     * @throws NumberFormatException If the value cannot be converted
-     */
-    public static Double createDouble(final String aString) {
-        if (aString == null) {
-            return null;
-        }
-
-        return Double.valueOf(aString);
-    }
-
-    /**
-     * Converts a {@link String} to a {@link Float}.
-     *
-     * <p>
-     * Returns {@code null} if the string is {@code null}.
-     * </p>
-     *
-     * @param aString a {@link String} to convert
-     * @return The converted {@link Float} (or null if the input is null)
-     * @throws NumberFormatException If the value cannot be converted
-     */
-    public static Float createFloat(final String aString) {
-        if (aString == null) {
-            return null;
-        }
-
-        return Float.valueOf(aString);
-    }
-
-    /**
-     * Converts a {@link String} to a {@link Integer}, handling hex (0xhhhh) and octal (0dddd) notations. Note: a
-     * leading zero means octal; spaces are not trimmed.
-     *
-     * <p>
-     * Returns {@code null} if the string is {@code null}.
-     * </p>
-     *
-     * @param aString A {@link String} to convert
-     * @return The converted {@link Integer} (or null if the input is null)
-     * @throws NumberFormatException If the value cannot be converted
-     */
-    public static Integer createInteger(final String aString) {
-        if (aString == null) {
-            return null;
-        }
-
-        // Decode() handles 0xAABD and 0777 (hex and octal) as well
-        return Integer.decode(aString);
-    }
-
-    /**
-     * Converts a {@link String} to a {@link Long}; handles hex (0Xhhhh) and octal (0ddd) notations. Note: a leading
-     * zero means octal; spaces are not trimmed.
-     *
-     * <p>
-     * Returns {@code null} if the string is {@code null}.
-     * </p>
-     *
-     * @param aString A {@link String} to convert
-     * @return The converted {@link Long} (or null if the input is null)
-     * @throws NumberFormatException If the value cannot be converted
-     */
-    public static Long createLong(final String aString) {
-        if (aString == null) {
-            return null;
-        }
-
-        return Long.decode(aString);
     }
 
     /**
@@ -283,7 +189,7 @@ public final class NumberUtils {
             return null;
         }
 
-        if (StringUtils.isEmpty(aString)) {
+        if (aString == null || aString.isBlank()) {
             throw new NumberFormatException(LOGGER.getMessage(MessageCodes.UTIL_074));
         }
 
@@ -322,10 +228,10 @@ public final class NumberUtils {
             }
 
             if (hexDigits > 8 || hexDigits == 8 && firstSigDigit > '7') { // Too many for an int
-                return createLong(aString);
+                return Long.decode(aString);
             }
 
-            return createInteger(aString);
+            return Integer.decode(aString);
         }
 
         final int expPos = aString.indexOf('e') + aString.indexOf('E') + 1;
@@ -383,7 +289,7 @@ public final class NumberUtils {
 
                         if (!string.isEmpty() && isNumeric(string)) {
                             try {
-                                return createLong(numeric);
+                                return Long.decode(numeric);
                             } catch (NumberFormatException ignored) {
                                 // Too big for a long
                             }
@@ -396,7 +302,7 @@ public final class NumberUtils {
                 case 'f':
                 case 'F':
                     try {
-                        final Float f = createFloat(aString);
+                        final Float f = Float.valueOf(aString);
 
                         if (!f.isInfinite() && (f != 0.0F || isZero(mant, dec))) {
                             // If it's too big for a float or the float value = 0, and the string
@@ -412,7 +318,7 @@ public final class NumberUtils {
                 case 'd':
                 case 'D':
                     try {
-                        final Double d = createDouble(aString);
+                        final Double d = Double.valueOf(aString);
 
                         if (!d.isInfinite() && (d != 0.0D || isZero(mant, dec))) {
                             return d;
@@ -422,7 +328,7 @@ public final class NumberUtils {
                     }
 
                     try {
-                        return createBigDecimal(numeric);
+                        return new BigDecimal(numeric);
                     } catch (final NumberFormatException ignored) {
                         // Ignore the bad number
                     }
@@ -444,13 +350,13 @@ public final class NumberUtils {
         if (dec == null && exp == null) {
             // Must be an Integer, Long, BigInteger
             try {
-                return createInteger(aString);
+                return Integer.decode(aString);
             } catch (final NumberFormatException ignored) {
                 // Ignore the bad number
             }
 
             try {
-                return createLong(aString);
+                return Long.decode(aString);
             } catch (final NumberFormatException ignored) {
                 // Ignore the bad number
             }
@@ -460,15 +366,15 @@ public final class NumberUtils {
 
         // Must be a Float, Double, BigDecimal
         try {
-            final Float f = createFloat(aString);
-            final Double d = createDouble(aString);
+            final Float f = Float.valueOf(aString);
+            final Double d = Double.valueOf(aString);
 
             if (!f.isInfinite() && (f != 0.0F || isZero(mant, dec)) && f.toString().equals(d.toString())) {
                 return f;
             }
 
             if (!d.isInfinite() && (d != 0.0D || isZero(mant, dec))) {
-                final BigDecimal bigDecimal = createBigDecimal(aString);
+                final BigDecimal bigDecimal = new BigDecimal(aString);
 
                 if (bigDecimal.compareTo(BigDecimal.valueOf(d)) == 0) {
                     return d;
@@ -480,7 +386,7 @@ public final class NumberUtils {
             // Ignore the bad number
         }
 
-        return createBigDecimal(aString);
+        return new BigDecimal(aString);
     }
 
     /**
@@ -511,7 +417,7 @@ public final class NumberUtils {
     @SuppressWarnings({Checkstyle.BOOLEAN_EXPR_COMPLEXITY, PMD.NCSS_COUNT, PMD.COGNITIVE_COMPLEXITY,
       PMD.N_PATH_COMPLEXITY, PMD.FOR_LOOP_CAN_BE_FOR_EACH, PMD.AVOID_DEEPLY_NESTED_IF_STMTS})
     public static boolean isCreatable(final String aString) {
-        if (StringUtils.isEmpty(aString)) {
+        if (aString == null || aString.isBlank()) {
             return false;
         }
 
@@ -707,7 +613,7 @@ public final class NumberUtils {
      * @return True if the string is a parsable number; else, false
      */
     public static boolean isParsable(final String aString) {
-        if (StringUtils.isEmpty(aString) || aString.charAt(aString.length() - 1) == DOT_CHAR) {
+        if (aString == null || aString.isBlank() || aString.charAt(aString.length() - 1) == DOT_CHAR) {
             return false;
         }
 
@@ -746,71 +652,6 @@ public final class NumberUtils {
     }
 
     /**
-     * Gets the maximum of three {@code byte} values.
-     *
-     * @param a1stValue A first value
-     * @param a2ndValue A second value
-     * @param a3rdValue A third value
-     * @return The largest of the values
-     */
-    public static byte max(final byte a1stValue, final byte a2ndValue, final byte a3rdValue) {
-        byte firstValue = a1stValue;
-
-        if (a2ndValue > a1stValue) {
-            firstValue = a2ndValue;
-        }
-
-        if (a3rdValue > firstValue) {
-            firstValue = a3rdValue;
-        }
-
-        return firstValue;
-    }
-
-    /**
-     * Returns the maximum value in an array.
-     *
-     * @param aArray An array, must not be null or empty
-     * @return The maximum value in the array
-     * @throws NullPointerException If {@code array} is {@code null}
-     * @throws IllegalArgumentException If {@code array} is empty
-     */
-    public static double max(final double... aArray) {
-        validateArray(aArray);
-
-        // Finds and returns max
-        double max = aArray[0];
-
-        for (int index = 1; index < aArray.length; index++) {
-            if (Double.isNaN(aArray[index])) {
-                return Double.NaN;
-            }
-
-            if (aArray[index] > max) {
-                max = aArray[index];
-            }
-        }
-
-        return max;
-    }
-
-    /**
-     * Gets the maximum of three {@code double} values.
-     *
-     * <p>
-     * If any value is {@code NaN}, {@code NaN} is returned. Infinity is handled.
-     * </p>
-     *
-     * @param a1stValue A first value
-     * @param a2ndValue A second value
-     * @param a3rdValue A third value
-     * @return The largest of the values
-     */
-    public static double max(final double a1stValue, final double a2ndValue, final double a3rdValue) {
-        return Math.max(Math.max(a1stValue, a2ndValue), a3rdValue);
-    }
-
-    /**
      * Returns the maximum value in an array.
      *
      * @param aArray An array, must not be null or empty
@@ -838,112 +679,6 @@ public final class NumberUtils {
     }
 
     /**
-     * Gets the maximum of three {@code float} values.
-     *
-     * <p>
-     * If any value is {@code NaN}, {@code NaN} is returned. Infinity is handled.
-     * </p>
-     *
-     * @param a1stValue A first value
-     * @param a2ndValue A second value
-     * @param a3rdValue A third value
-     * @return The largest of the values
-     */
-    public static float max(final float a1stValue, final float a2ndValue, final float a3rdValue) {
-        return Math.max(Math.max(a1stValue, a2ndValue), a3rdValue);
-    }
-
-    /**
-     * Returns the maximum value in an array.
-     *
-     * @param aArray An array, must not be null or empty
-     * @return The maximum value in the array
-     * @throws NullPointerException If {@code array} is {@code null}
-     * @throws IllegalArgumentException If {@code array} is empty
-     */
-    public static int max(final int... aArray) {
-        validateArray(aArray);
-
-        // Finds and returns max
-        int max = aArray[0];
-
-        for (int index = 1; index < aArray.length; index++) {
-            if (aArray[index] > max) {
-                max = aArray[index];
-            }
-        }
-
-        return max;
-    }
-
-    /**
-     * Gets the maximum of three {@code int} values.
-     *
-     * @param a1stValue A first value
-     * @param a2ndValue A second value
-     * @param a3rdValue A third value
-     * @return The largest of the values
-     */
-    public static int max(final int a1stValue, final int a2ndValue, final int a3rdValue) {
-        int firstValue = a1stValue;
-
-        if (a2ndValue > a1stValue) {
-            firstValue = a2ndValue;
-        }
-
-        if (a3rdValue > firstValue) {
-            firstValue = a3rdValue;
-        }
-
-        return firstValue;
-    }
-
-    /**
-     * Returns the maximum value in an array.
-     *
-     * @param aArray An array, must not be null or empty
-     * @return The maximum value in the array
-     * @throws NullPointerException If {@code array} is {@code null}
-     * @throws IllegalArgumentException If {@code array} is empty
-     */
-    public static long max(final long... aArray) {
-        validateArray(aArray);
-
-        // Finds and returns max
-        long max = aArray[0];
-
-        for (int index = 1; index < aArray.length; index++) {
-            if (aArray[index] > max) {
-                max = aArray[index];
-            }
-        }
-
-        return max;
-    }
-
-    /**
-     * Gets the maximum of three {@code long} values.
-     *
-     * @param a1stValue A first value
-     * @param a2ndValue A second value
-     * @param a3rdValue A third value
-     * @return The largest of the values
-     */
-    public static long max(final long a1stValue, final long a2ndValue, final long a3rdValue) {
-        long firstValue = a1stValue;
-
-        if (a2ndValue > a1stValue) {
-            firstValue = a2ndValue;
-        }
-
-        if (a3rdValue > firstValue) {
-            firstValue = a3rdValue;
-        }
-
-        return firstValue;
-    }
-
-    /**
      * Returns the maximum value in an array.
      *
      * @param aArray An array, must not be null or empty
@@ -967,28 +702,6 @@ public final class NumberUtils {
     }
 
     /**
-     * Gets the maximum of three {@code short} values.
-     *
-     * @param a1stValue A first value
-     * @param a2ndValue A second value
-     * @param a3rdValue A third value
-     * @return The largest of the values
-     */
-    public static short max(final short a1stValue, final short a2ndValue, final short a3rdValue) {
-        short firstValue = a1stValue;
-
-        if (a2ndValue > a1stValue) {
-            firstValue = a2ndValue;
-        }
-
-        if (a3rdValue > firstValue) {
-            firstValue = a3rdValue;
-        }
-
-        return firstValue;
-    }
-
-    /**
      * Returns the minimum value in an array.
      *
      * @param aArray An array, must not be null or empty
@@ -1009,71 +722,6 @@ public final class NumberUtils {
         }
 
         return min;
-    }
-
-    /**
-     * Gets the minimum of three {@code byte} values.
-     *
-     * @param a1stValue A first value
-     * @param a2ndValue A second value
-     * @param a3rdValue A third value
-     * @return The smallest of the values
-     */
-    public static byte min(final byte a1stValue, final byte a2ndValue, final byte a3rdValue) {
-        byte firstValue = a1stValue;
-
-        if (a2ndValue < a1stValue) {
-            firstValue = a2ndValue;
-        }
-
-        if (a3rdValue < firstValue) {
-            firstValue = a3rdValue;
-        }
-
-        return firstValue;
-    }
-
-    /**
-     * Returns the minimum value in an array.
-     *
-     * @param aArray An array, must not be null or empty
-     * @return The minimum value in the array
-     * @throws NullPointerException If {@code array} is {@code null}
-     * @throws IllegalArgumentException If {@code array} is empty
-     */
-    public static double min(final double... aArray) {
-        validateArray(aArray);
-
-        // Finds and returns min
-        double min = aArray[0];
-
-        for (int index = 1; index < aArray.length; index++) {
-            if (Double.isNaN(aArray[index])) {
-                return Double.NaN;
-            }
-
-            if (aArray[index] < min) {
-                min = aArray[index];
-            }
-        }
-
-        return min;
-    }
-
-    /**
-     * Gets the minimum of three {@code double} values.
-     *
-     * <p>
-     * If any value is {@code NaN}, {@code NaN} is returned. Infinity is handled.
-     * </p>
-     *
-     * @param a1stValue A first value
-     * @param a2ndValue A second value
-     * @param a3rdValue A third value
-     * @return The smallest of the values
-     */
-    public static double min(final double a1stValue, final double a2ndValue, final double a3rdValue) {
-        return Math.min(Math.min(a1stValue, a2ndValue), a3rdValue);
     }
 
     /**
@@ -1104,112 +752,6 @@ public final class NumberUtils {
     }
 
     /**
-     * Gets the minimum of three {@code float} values.
-     *
-     * <p>
-     * If any value is {@code NaN}, {@code NaN} is returned. Infinity is handled.
-     * </p>
-     *
-     * @param a1stValue A first value
-     * @param a2ndValue A second value
-     * @param a3rdValue A third value
-     * @return The smallest of the values
-     */
-    public static float min(final float a1stValue, final float a2ndValue, final float a3rdValue) {
-        return Math.min(Math.min(a1stValue, a2ndValue), a3rdValue);
-    }
-
-    /**
-     * Returns the minimum value in an array.
-     *
-     * @param aArray An array, must not be null or empty
-     * @return The minimum value in the array
-     * @throws NullPointerException If {@code array} is {@code null}
-     * @throws IllegalArgumentException If {@code array} is empty
-     */
-    public static int min(final int... aArray) {
-        validateArray(aArray);
-
-        // Finds and returns min
-        int min = aArray[0];
-
-        for (int index = 1; index < aArray.length; index++) {
-            if (aArray[index] < min) {
-                min = aArray[index];
-            }
-        }
-
-        return min;
-    }
-
-    /**
-     * Gets the minimum of three {@code int} values.
-     *
-     * @param a1stValue A first value
-     * @param a2ndValue A second value
-     * @param a3rdValue A third value
-     * @return The smallest of the values
-     */
-    public static int min(final int a1stValue, final int a2ndValue, final int a3rdValue) {
-        int firstValue = a1stValue;
-
-        if (a2ndValue < a1stValue) {
-            firstValue = a2ndValue;
-        }
-
-        if (a3rdValue < firstValue) {
-            firstValue = a3rdValue;
-        }
-
-        return firstValue;
-    }
-
-    /**
-     * Returns the minimum value in an array.
-     *
-     * @param aArray An array, must not be null or empty
-     * @return The minimum value in the array
-     * @throws NullPointerException If {@code array} is {@code null}
-     * @throws IllegalArgumentException If {@code array} is empty
-     */
-    public static long min(final long... aArray) {
-        validateArray(aArray);
-
-        // Finds and returns min
-        long min = aArray[0];
-
-        for (int index = 1; index < aArray.length; index++) {
-            if (aArray[index] < min) {
-                min = aArray[index];
-            }
-        }
-
-        return min;
-    }
-
-    /**
-     * Gets the minimum of three {@code long} values.
-     *
-     * @param a1stValue A first value
-     * @param a2ndValue A second value
-     * @param a3rdValue A third value
-     * @return The smallest of the values
-     */
-    public static long min(final long a1stValue, final long a2ndValue, final long a3rdValue) {
-        long firstValue = a1stValue;
-
-        if (a2ndValue < a1stValue) {
-            firstValue = a2ndValue;
-        }
-
-        if (a3rdValue < firstValue) {
-            firstValue = a3rdValue;
-        }
-
-        return firstValue;
-    }
-
-    /**
      * Returns the minimum value in an array.
      *
      * @param aArray An array, must not be null or empty
@@ -1230,28 +772,6 @@ public final class NumberUtils {
         }
 
         return min;
-    }
-
-    /**
-     * Gets the minimum of three {@code short} values.
-     *
-     * @param a1stValue A first value
-     * @param a2ndValue A second value
-     * @param a3rdValue A third value
-     * @return The smallest of the values
-     */
-    public static short min(final short a1stValue, final short a2ndValue, final short a3rdValue) {
-        short firstValue = a1stValue;
-
-        if (a2ndValue < a1stValue) {
-            firstValue = a2ndValue;
-        }
-
-        if (a3rdValue < firstValue) {
-            firstValue = a3rdValue;
-        }
-
-        return firstValue;
     }
 
     /**
@@ -1667,7 +1187,7 @@ public final class NumberUtils {
             return BigDecimal.ZERO;
         }
 
-        return toScaledBigDecimal(createBigDecimal(aValue), aScale, aRoundingMode);
+        return toScaledBigDecimal(new BigDecimal(aValue), aScale, aRoundingMode);
     }
 
     /**

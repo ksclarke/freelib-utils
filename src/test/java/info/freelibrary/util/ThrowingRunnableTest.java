@@ -50,7 +50,8 @@ public class ThrowingRunnableTest {
     }
 
     /**
-     * Tests that a wrapped runnable wraps any exception, checked or not, in an {@link I18nRuntimeException}.
+     * Tests that a wrapped runnable wraps checked exceptions in an {@link I18nRuntimeException} and rethrows unchecked
+     * exceptions as is.
      */
     @Test
     public void testWrap() {
@@ -62,7 +63,7 @@ public class ThrowingRunnableTest {
         });
 
         assertSame(CHECKED, assertThrows(I18nRuntimeException.class, checked::run).getCause());
-        assertSame(UNCHECKED, assertThrows(I18nRuntimeException.class, unchecked::run).getCause());
+        assertSame(UNCHECKED, assertThrows(IllegalStateException.class, unchecked::run));
     }
 
     /**

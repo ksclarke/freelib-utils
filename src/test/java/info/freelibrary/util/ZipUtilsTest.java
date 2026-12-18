@@ -76,22 +76,19 @@ public class ZipUtilsTest {
     public void testZipFileFile() throws IOException {
         final File zipFile = new File(myTmpDir, ZIP_TEST + UUID.randomUUID().toString() + ZIP_EXT);
         final File dir = new File(RESOURCES_DIR, FOLDER_NAME);
-        final ZipInputStream zipStream;
 
         ZipEntry zipEntry;
         ZipUtils.zip(dir, zipFile);
 
-        zipStream = new ZipInputStream(new FileInputStream(zipFile));
+        try (ZipInputStream zipStream = new ZipInputStream(new FileInputStream(zipFile))) {
+            while ((zipEntry = zipStream.getNextEntry()) != null) {
+                final String name = zipEntry.getName();
 
-        while ((zipEntry = zipStream.getNextEntry()) != null) {
-            final String name = zipEntry.getName();
-
-            if (!myFiles.remove(name)) {
-                fail(LOGGER.getMessage(MessageCodes.UTIL_063, name));
+                if (!myFiles.remove(name)) {
+                    fail(LOGGER.getMessage(MessageCodes.UTIL_063, name));
+                }
             }
         }
-
-        IOUtils.closeQuietly(zipStream);
 
         if (myFiles.size() != 0) {
             fail(LOGGER.getMessage(MessageCodes.UTIL_064));
@@ -108,23 +105,21 @@ public class ZipUtilsTest {
         final File zipFile = new File(myTmpDir, ZIP_TEST + UUID.randomUUID().toString() + ZIP_EXT);
         final File dir = new File(RESOURCES_DIR, FOLDER_NAME);
         final File other = new File(RESOURCES_DIR, FILE_NAME);
-        final ZipInputStream zipStream;
 
         ZipEntry zipEntry;
         ZipUtils.zip(dir, zipFile, other);
 
-        zipStream = new ZipInputStream(new FileInputStream(zipFile));
         myFiles.add(FOLDER_NAME + SLASH + FILE_NAME);
 
-        while ((zipEntry = zipStream.getNextEntry()) != null) {
-            final String name = zipEntry.getName();
+        try (ZipInputStream zipStream = new ZipInputStream(new FileInputStream(zipFile))) {
+            while ((zipEntry = zipStream.getNextEntry()) != null) {
+                final String name = zipEntry.getName();
 
-            if (!myFiles.remove(name)) {
-                fail(LOGGER.getMessage(MessageCodes.UTIL_063, name));
+                if (!myFiles.remove(name)) {
+                    fail(LOGGER.getMessage(MessageCodes.UTIL_063, name));
+                }
             }
         }
-
-        IOUtils.closeQuietly(zipStream);
 
         if (myFiles.size() != 0) {
             fail(LOGGER.getMessage(MessageCodes.UTIL_064));
@@ -141,23 +136,21 @@ public class ZipUtilsTest {
         final File zipFile = new File(myTmpDir, ZIP_TEST + UUID.randomUUID().toString() + ZIP_EXT);
         final File dir = new File(RESOURCES_DIR, FOLDER_NAME);
         final File other = new File(RESOURCES_DIR, FILE_NAME);
-        final ZipInputStream zipStream;
 
         ZipEntry zipEntry;
         ZipUtils.zip(dir, zipFile, new FileExtFileFilter("txt"), other);
 
-        zipStream = new ZipInputStream(new FileInputStream(zipFile));
         myFiles.add(FOLDER_NAME + SLASH + FILE_NAME);
 
-        while ((zipEntry = zipStream.getNextEntry()) != null) {
-            final String name = zipEntry.getName();
+        try (ZipInputStream zipStream = new ZipInputStream(new FileInputStream(zipFile))) {
+            while ((zipEntry = zipStream.getNextEntry()) != null) {
+                final String name = zipEntry.getName();
 
-            if (!myFiles.remove(name)) {
-                fail("Found an unexpected zip entry: " + name);
+                if (!myFiles.remove(name)) {
+                    fail("Found an unexpected zip entry: " + name);
+                }
             }
         }
-
-        IOUtils.closeQuietly(zipStream);
 
         if (myFiles.size() != 0) {
             fail("Failed to find all the zip entries");

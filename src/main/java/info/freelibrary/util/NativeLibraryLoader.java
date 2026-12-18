@@ -266,13 +266,13 @@ public final class NativeLibraryLoader {
 
                 try (InputStream inStream = jarFile.getInputStream(entry);
                         OutputStream outStream = Files.newOutputStream(aTargetPath)) {
-                    IOUtils.copyStream(inStream, outStream);
+                    inStream.transferTo(outStream);
                 }
             }
         } else {
             try (InputStream inStream = Files.newInputStream(sourceFile.toPath());
                     OutputStream outStream = Files.newOutputStream(aTargetPath)) {
-                IOUtils.copyStream(inStream, outStream);
+                inStream.transferTo(outStream);
             }
         }
     }

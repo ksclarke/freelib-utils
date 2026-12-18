@@ -9,6 +9,15 @@ import java.util.ResourceBundle;
 /**
  * A generic object with baked-in &quot;default Locale&quot; I18N support. It wraps a {@link ResourceBundle} and
  * provides an easy way to get access to internationalized strings.
+ *
+ * <p>
+ * A bundle is an XML or properties file named after the bundle and, optionally, a locale (e.g.,
+ * {@code my-library_messages.xml} or {@code my-library_messages_fr.xml}). Bundles are found with the thread's context
+ * class loader, then this library's, and they work from the class path and the module path. On the module path, put a
+ * bundle at the top of its jar, outside any package, since a module's packages are hidden from other modules. A bundle
+ * that's in a package will only be found if its module opens that package, e.g., with {@code opens
+ * com.example.i18n;} in its {@code module-info.java}.
+ * </p>
  */
 public class I18nObject {
 
@@ -244,7 +253,7 @@ public class I18nObject {
     private static ResourceBundle bundleFor(final String aBundleName, final Locale aLocale) {
         Objects.requireNonNull(aBundleName);
         Objects.requireNonNull(aLocale);
-        return ResourceBundle.getBundle(aBundleName.toLowerCase(Locale.ENGLISH), aLocale, new CustomBundleControl());
+        return BundleLoader.getBundle(aBundleName.toLowerCase(Locale.ENGLISH), aLocale);
     }
 
     /**

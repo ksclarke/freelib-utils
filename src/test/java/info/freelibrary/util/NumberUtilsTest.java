@@ -13,6 +13,8 @@ import java.math.BigInteger;
 import java.math.RoundingMode;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests for {@link NumberUtils}.
@@ -71,24 +73,6 @@ public class NumberUtilsTest {
     private static final double DELTA = 0.0d;
 
     /**
-     * Tests {@link NumberUtils#min(int...)} and {@link NumberUtils#max(int...)} with non-empty arrays.
-     */
-    @Test
-    public void testMinMaxIntArray() {
-        assertEquals(1, NumberUtils.min(new int[]{3, 1, 4, 2}));
-        assertEquals(4, NumberUtils.max(new int[]{3, 1, 4, 2}));
-    }
-
-    /**
-     * Tests {@link NumberUtils#min(long...)} and {@link NumberUtils#max(long...)} with non-empty arrays.
-     */
-    @Test
-    public void testMinMaxLongArray() {
-        assertEquals(1L, NumberUtils.min(new long[]{3L, 1L, 4L, 2L}));
-        assertEquals(4L, NumberUtils.max(new long[]{3L, 1L, 4L, 2L}));
-    }
-
-    /**
      * Tests {@link NumberUtils#min(short...)} and {@link NumberUtils#max(short...)} with non-empty arrays.
      */
     @Test
@@ -107,15 +91,6 @@ public class NumberUtilsTest {
     }
 
     /**
-     * Tests {@link NumberUtils#min(double...)} and {@link NumberUtils#max(double...)} with non-empty arrays.
-     */
-    @Test
-    public void testMinMaxDoubleArray() {
-        assertEquals(1.5, NumberUtils.min(new double[]{3.5, 1.5, 4.5}), 0.0);
-        assertEquals(4.5, NumberUtils.max(new double[]{3.5, 1.5, 4.5}), 0.0);
-    }
-
-    /**
      * Tests {@link NumberUtils#min(float...)} and {@link NumberUtils#max(float...)} with non-empty arrays.
      */
     @Test
@@ -129,7 +104,7 @@ public class NumberUtilsTest {
      */
     @Test
     public void testMinEmptyArray() {
-        assertThrows(IllegalArgumentException.class, () -> NumberUtils.min(new int[0]));
+        assertThrows(IllegalArgumentException.class, () -> NumberUtils.min(new short[0]));
     }
 
     /**
@@ -137,7 +112,7 @@ public class NumberUtilsTest {
      */
     @Test
     public void testMaxEmptyArray() {
-        assertThrows(IllegalArgumentException.class, () -> NumberUtils.max(new int[0]));
+        assertThrows(IllegalArgumentException.class, () -> NumberUtils.max(new short[0]));
     }
 
     /**
@@ -145,7 +120,7 @@ public class NumberUtilsTest {
      */
     @Test
     public void testMinNullArray() {
-        assertThrows(NullPointerException.class, () -> NumberUtils.min((int[]) null));
+        assertThrows(NullPointerException.class, () -> NumberUtils.min((short[]) null));
     }
 
     /**
@@ -188,6 +163,19 @@ public class NumberUtilsTest {
     }
 
     /**
+     * Tests that {@link NumberUtils#createNumber(String)} and {@link NumberUtils#createBigInteger(String)} reject a
+     * second sign, whether right after the first one or after a hex or octal prefix.
+     *
+     * @param aNumber A number with a misplaced sign
+     */
+    @ParameterizedTest
+    @ValueSource(strings = { "--1", "-+1", "+-1", "++1", "0x-1F", "-0x-1F", "#-1F", "0-7" })
+    public void testCreateNumberRejectsSecondSign(final String aNumber) {
+        assertThrows(NumberFormatException.class, () -> NumberUtils.createNumber(aNumber));
+        assertThrows(NumberFormatException.class, () -> NumberUtils.createBigInteger(aNumber));
+    }
+
+    /**
      * Tests how {@link NumberUtils#createNumber(String)} handles null, blank, and invalid input.
      */
     @Test
@@ -200,26 +188,15 @@ public class NumberUtilsTest {
     }
 
     /**
-     * Tests the type-specific create methods, including their null handling.
+     * Tests {@link NumberUtils#createBigInteger(String)}, including its null handling.
      */
     @Test
-    public void testCreateTypedNumbers() {
-        assertEquals(new BigDecimal(DECIMAL), NumberUtils.createBigDecimal(DECIMAL));
-        assertNull(NumberUtils.createBigDecimal(null));
-        assertThrows(NumberFormatException.class, () -> NumberUtils.createBigDecimal(BLANK));
+    public void testCreateBigInteger() {
         assertEquals(BigInteger.valueOf(THIRTY_ONE), NumberUtils.createBigInteger(HEX));
         assertEquals(BigInteger.valueOf(-THIRTY_ONE), NumberUtils.createBigInteger("-#1F"));
         assertEquals(BigInteger.valueOf(FIFTEEN), NumberUtils.createBigInteger(OCTAL));
         assertEquals(BigInteger.valueOf(DEFAULT), NumberUtils.createBigInteger("+5"));
         assertNull(NumberUtils.createBigInteger(null));
-        assertEquals(1.5d, NumberUtils.createDouble(DECIMAL));
-        assertNull(NumberUtils.createDouble(null));
-        assertEquals(1.5f, NumberUtils.createFloat(DECIMAL));
-        assertNull(NumberUtils.createFloat(null));
-        assertEquals(THIRTY_ONE, NumberUtils.createInteger(HEX));
-        assertNull(NumberUtils.createInteger(null));
-        assertEquals(Long.valueOf(THIRTY_ONE), NumberUtils.createLong(HEX));
-        assertNull(NumberUtils.createLong(null));
     }
 
     /**
@@ -313,31 +290,10 @@ public class NumberUtilsTest {
     }
 
     /**
-     * Tests the three-argument {@code min} and {@code max} methods for each primitive type.
-     */
-    @Test
-    public void testMinMaxThreeValues() {
-        assertEquals(3, NumberUtils.max(1, 3, 2));
-        assertEquals(1, NumberUtils.min(1, 3, 2));
-        assertEquals(3L, NumberUtils.max(1L, 3L, 2L));
-        assertEquals(1L, NumberUtils.min(1L, 3L, 2L));
-        assertEquals((short) 3, NumberUtils.max((short) 1, (short) 3, (short) 2));
-        assertEquals((short) 1, NumberUtils.min((short) 1, (short) 3, (short) 2));
-        assertEquals((byte) 3, NumberUtils.max((byte) 1, (byte) 3, (byte) 2));
-        assertEquals((byte) 1, NumberUtils.min((byte) 1, (byte) 3, (byte) 2));
-        assertEquals(3.0d, NumberUtils.max(1.0d, 3.0d, 2.0d), DELTA);
-        assertEquals(1.0d, NumberUtils.min(1.0d, 3.0d, 2.0d), DELTA);
-        assertEquals(3.0f, NumberUtils.max(1.0f, 3.0f, 2.0f), DELTA);
-        assertEquals(1.0f, NumberUtils.min(1.0f, 3.0f, 2.0f), DELTA);
-    }
-
-    /**
-     * Tests that {@code min} and {@code max} of floating point arrays return NaN when any value is NaN.
+     * Tests that {@code min} and {@code max} of float arrays return NaN when any value is NaN.
      */
     @Test
     public void testMinMaxNaN() {
-        assertTrue(Double.isNaN(NumberUtils.max(new double[]{1.0d, Double.NaN, 2.0d})));
-        assertTrue(Double.isNaN(NumberUtils.min(new double[]{1.0d, Double.NaN, 2.0d})));
         assertTrue(Float.isNaN(NumberUtils.max(new float[]{1.0f, Float.NaN})));
         assertTrue(Float.isNaN(NumberUtils.min(new float[]{1.0f, Float.NaN})));
     }
