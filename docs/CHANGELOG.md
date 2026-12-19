@@ -1,6 +1,6 @@
 # Changelog
 
-## [7.0.0] - 2026-12-18
+## 7.0.0 - 2026-12-18
 
 Changes since 6.0.2. This is a major release: it removes deprecated APIs and changes the behavior of some that remain.
 [MIGRATION.md](MIGRATION.md) lists each removed class and method with its replacement.
