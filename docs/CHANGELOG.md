@@ -1,6 +1,6 @@
 # Changelog
 
-## 7.0.0 (unreleased)
+## 7.0.0 - 2026-12-18
 
 Changes since 6.0.2. This is a major release: it removes deprecated APIs and changes the behavior of some that remain.
 [MIGRATION.md](MIGRATION.md) lists each removed class and method with its replacement.
@@ -137,6 +137,8 @@ These can change results for existing code.
 - Tests use JUnit 5 instead of JUnit 4, and many classes have new or expanded tests. A new integration test runs the
   packaged jar from the module path.
 - CI also builds on Windows, and GitHub Actions are pinned to specific commits and kept up to date by Dependabot.
+- CI builds each merge to `main` as well as each pull request, and the README's build badge shows the result of the
+  latest merge.
 - The README has been updated:
   - It covers getting the library from Maven Central, the SLF4J provider it needs, and its module name.
   - It links to the guides in `docs`, and gives the license.
