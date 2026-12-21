@@ -139,13 +139,14 @@ public class ClasspathUtilsTest {
     @Test
     public void testFindFirst() {
         try {
-            // Looking for a file at the root of a dir in the classpath
-            if (!ClasspathUtils.find("freelib-utils_messages.xml")) {
+            // Looking for a file at the root of a dir in the classpath (a test resource: the library's own classes are
+            // on the module path when the tests run)
+            if (!ClasspathUtils.find("test_messages.properties")) {
                 fail(LOGGER.getMessage(MessageCodes.UTIL_055));
             }
 
-            // Looking for a class file that is buried in a dir structure
-            if (!ClasspathUtils.find("info/freelibrary/util/StringUtils.class")) {
+            // Looking for a class file that is buried in a dir structure (a test class, for the same reason)
+            if (!ClasspathUtils.find("info/freelibrary/util/ClasspathUtilsTest.class")) {
                 fail(LOGGER.getMessage(MessageCodes.UTIL_056));
             }
 

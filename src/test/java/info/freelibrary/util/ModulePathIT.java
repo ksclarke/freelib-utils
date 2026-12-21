@@ -11,11 +11,7 @@ import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.concurrent.TimeUnit;
-
-import javax.tools.JavaCompiler;
-import javax.tools.ToolProvider;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -42,8 +38,8 @@ public class ModulePathIT {
     /** The test module's declaration. */
     private static final String MODULE_INFO = """
             module demo {
+                // Not org.slf4j: the library has to bring it in itself, or its logging fails at runtime
                 requires info.freelibrary.util;
-                requires org.slf4j;
             }
             """;
 
@@ -116,19 +112,23 @@ public class ModulePathIT {
      * @param aTempDir A temporary directory
      * @param aModulePath The module path to compile against
      * @return The directory with the compiled module
-     * @throws IOException If the module can't be written
+     * @throws IOException If the module can't be written or compiled
+     * @throws InterruptedException If the test is interrupted while waiting for javac
      */
-    private static Path compile(final Path aTempDir, final String aModulePath) throws IOException {
+    private static Path compile(final Path aTempDir, final String aModulePath)
+            throws IOException, InterruptedException {
         final Path sources = Files.createDirectories(aTempDir.resolve("src").resolve(MODULE));
         final Path classes = Files.createDirectories(aTempDir.resolve("classes"));
         final Path moduleInfo = Files.writeString(sources.resolve("module-info.java"), MODULE_INFO);
         final Path main = Files.writeString(Files.createDirectories(sources.resolve(MODULE)).resolve("Main.java"),
                 MAIN);
-        final JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
+        // javac runs in its own process: this test is part of the library's module, which doesn't read java.compiler
+        final Process javac = new ProcessBuilder(jdkCommand("javac"), "-d", classes.toString(), MODULE_PATH,
+                aModulePath, moduleInfo.toString(), main.toString()).redirectErrorStream(true).start();
+        final String output = new String(javac.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
 
-        assertNotNull(compiler, "The tests need to run on a JDK");
-        assertEquals(0, compiler.run(null, null, null, "-d", classes.toString(), MODULE_PATH, aModulePath,
-                moduleInfo.toString(), main.toString()), "The test module didn't compile");
+        assertTrue(javac.waitFor(1, TimeUnit.MINUTES), "javac didn't finish");
+        assertEquals(0, javac.exitValue(), "The test module didn't compile: " + output);
 
         // The bundles sit outside any package, like the library's own
         Files.writeString(classes.resolve("demo_messages.xml"), BUNDLE.formatted("Hello"));
@@ -143,8 +143,16 @@ public class ModulePathIT {
      * @return The path to the java command
      */
     private static String javaCommand() {
-        final List<String> fallback = List.of(System.getProperty("java.home"), "bin", "java");
+        return ProcessHandle.current().info().command().orElse(jdkCommand("java"));
+    }
 
-        return ProcessHandle.current().info().command().orElse(String.join(File.separator, fallback));
+    /**
+     * Gets a command from the JDK that's running this test.
+     *
+     * @param aName The command's name, like java or javac
+     * @return The path to the command
+     */
+    private static String jdkCommand(final String aName) {
+        return String.join(File.separator, System.getProperty("java.home"), "bin", aName);
     }
 }
