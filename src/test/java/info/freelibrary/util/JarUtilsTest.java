@@ -38,7 +38,8 @@ public class JarUtilsTest {
      * A pattern to check that a Jar on the classpath exists.
      */
     private static final Pattern JAR_PATTERN =
-            Pattern.compile("jar:file://.*/.m2/repository/org/slf4j/slf4j-api/[0-9\\.]*/slf4j-api-[0-9\\.]*.jar!/");
+            Pattern.compile("jar:file://.*/.m2/repository/org/junit/jupiter/junit-jupiter-api/[0-9\\.]*/"
+                    + "junit-jupiter-api-[0-9\\.]*.jar!/");
 
     /**
      * The path to the test file.

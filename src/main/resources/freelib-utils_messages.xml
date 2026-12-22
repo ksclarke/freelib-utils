@@ -58,8 +58,8 @@
   <entry key="UTIL-052">Should have found one and only one junit jar file</entry>
   <entry key="UTIL-053">File '{}' is not a jar file</entry>
   <entry key="UTIL-054">Failed to find junit jar file using regexp filter</entry>
-  <entry key="UTIL-055">Didn't find freelib-utils_messages.xml like it should</entry>
-  <entry key="UTIL-056">Didn't find expected info/freelibrary/util/StringUtils.class</entry>
+  <entry key="UTIL-055">Didn't find test_messages.properties like it should</entry>
+  <entry key="UTIL-056">Didn't find expected info/freelibrary/util/ClasspathUtilsTest.class</entry>
   <entry key="UTIL-057">Found SOMETHING_NOT_FOUND when it shouldn't have</entry>
   <entry key="UTIL-058">Didn't find META-INF/MANIFEST.MF like it should</entry>
   <entry key="UTIL-059">Failed to throw expected NullPointerException</entry>

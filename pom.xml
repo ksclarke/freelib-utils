@@ -112,14 +112,11 @@
                 <artifactId>maven-dependency-plugin</artifactId>
             </plugin>
             <plugin>
-                <artifactId>maven-jar-plugin</artifactId>
+                <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <archive>
-                        <manifestEntries>
-                            <!-- A stable module name for the module path, instead of one from the jar's file name -->
-                            <Automatic-Module-Name>info.freelibrary.util</Automatic-Module-Name>
-                        </manifestEntries>
-                    </archive>
+                    <!-- The unit tests run inside this module and use Logback directly, to capture log output -->
+                    <argLine>-XX:MaxMetaspaceSize=512m ${jacoco.agent.arg}
+                        --add-reads info.freelibrary.util=ch.qos.logback.classic,ch.qos.logback.core</argLine>
                 </configuration>
             </plugin>
             <plugin>
